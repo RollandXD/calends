@@ -786,7 +786,7 @@ export function Proposal(props: {
           : []),
         ...(a.region ? [[t('detail.field.region'), String(a.region).toUpperCase()] as [string, ReactNode]] : []),
         ...(a.status === 'trial' && a.trial_end ? [[t('detail.field.trialEnd'), proposalDay(a.trial_end)] as [string, ReactNode]] : []),
-        ...(!freeBundle || method ? [[t('detail.field.method'), <PayBadge key="m" m={method} />] as [string, ReactNode]] : []),
+        ...(!freeBundle || method ? [[t('detail.field.method'), <PayBadge key="m" m={method} methods={state.methods} />] as [string, ReactNode]] : []),
         ...(history.length
           ? [
               [
