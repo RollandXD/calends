@@ -5,7 +5,22 @@ import type { ReactNode as ComponentChildren } from 'react';
 import { useState } from 'react';
 import { FLAGS } from '../display.ts';
 import type { CardNetwork, PaymentMethod, Perk, Subscription } from '../../../shared/types.ts';
-import { bankOf, BRANDS, brandOf, catColor, catIcon, faviconOf, isDomainCat, KIND_BG, paletteColor, methodLogo, methodRegion, NETWORKS } from '../derive.ts';
+import {
+  bankOf,
+  BRANDS,
+  brandOf,
+  catColor,
+  catIcon,
+  faviconOf,
+  isDomainCat,
+  KIND_BG,
+  paletteColor,
+  methodLogo,
+  methodName,
+  methodRegion,
+  NETWORKS,
+} from '../derive.ts';
+import { fundingChain } from '../../../shared/method-links.ts';
 import { CatGlyph } from './CatGlyph.tsx';
 import { t } from '../../../shared/i18n.ts';
 import { Icon } from './icons.tsx';
@@ -106,17 +121,29 @@ export function PerkIcon({ perk, size = 28, proxied }: { perk: Pick<Perk, 'name'
   );
 }
 
+/** 支付方式显示名加尾号，如「Infini 卡 ****6988」；名字里已含尾号时不重复拼 */
+export function linkedMethodLabel(m: PaymentMethod): string {
+  const name = methodName(m);
+  return m.last4 && !name.includes(m.last4) ? `${name} ****${m.last4}` : name;
+}
+
 /**
  * 支付方式胶囊：只讲「用什么付」。商店账户显示产品名（App Store、Google Play），用户起的账户名放在提示里；
  * 地区是订阅自己的属性，由 RegionTag 单独显示，这里不加国旗角标。
+ * 传了 methods 且商店账号绑了资金卡时，提示里写完整链路「账号 → 卡 ****尾号」，
+ * 胶囊尾巴带一个紧凑的「→ ****尾号」，列表里一眼能看出最终扣哪张卡。
  */
-export function PayBadge({ m }: { m?: PaymentMethod }) {
+export function PayBadge({ m, methods }: { m?: PaymentMethod; methods?: readonly PaymentMethod[] }) {
   if (!m) return <span className="pay none">{t('ui.method.none')}</span>;
   const store = m.kind === 'appstore' || m.kind === 'googleplay';
+  const chain = methods ? fundingChain(methods, m) : [m];
+  const funding = chain.length > 1 ? chain[0] : undefined;
+  const title = funding ? [...chain].reverse().map(linkedMethodLabel).join(' → ') : m.name;
   return (
-    <span className="pay" title={m.name}>
+    <span className="pay" title={title}>
       <MethodMark m={m} size={16} flag={false} />
       <span className="pay-name">{store ? t(`core.methodKind.${m.kind}`) : m.name}</span>
+      {funding?.last4 && <span className="pay-via">→ ****{funding.last4}</span>}
     </span>
   );
 }
