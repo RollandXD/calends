@@ -80,7 +80,7 @@ export function ProxyCard({ state, s, onOpen }: { state: AppState; s: Subscripti
             {t('proxy.payFor', { name: s.proxy!.forName || t('proxy.unset') })}
             {contactText(s.proxy!) && <em>{contactText(s.proxy!)}</em>}
           </span>
-          <PayBadge m={method} />
+          <PayBadge m={method} methods={state.methods} />
         </div>
 
         <MetricCards inline>
@@ -251,7 +251,7 @@ export function ProxyTable({
                 )}
               </span>
               <span className="lt-pay" data-p={2}>
-                <PayBadge m={state.methods.find((m) => m.id === s.methodId)} />
+                <PayBadge m={state.methods.find((m) => m.id === s.methodId)} methods={state.methods} />
               </span>
               <PlanPrice state={state} s={s} today={today} />
               <span className="lt-num">
