@@ -48,7 +48,8 @@
     },
     "low": "Insuffisant",
     "enough": "Suffisant",
-    "noBalance": "Aucun solde défini"
+    "noBalance": "Aucun solde défini",
+    "linked": "Lié à {name}"
   },
   "sheet": {
     "topup": "Recharger / ajuster le solde",
@@ -60,7 +61,9 @@
     "forfeit": "Perdu à l’expiration",
     "linked": "Abonnements associés\n{count}",
     "none": "Aucun",
-    "notes": "Notes"
+    "notes": "Notes",
+    "fundingSource": "Source de financement",
+    "boundAccounts": "Comptes de boutique liés"
   },
   "topup": {
     "toastAdd": "Recharge enregistrée",
@@ -130,7 +133,10 @@
       "other": "{count} jours avant"
     },
     "lowAlertAria": "Alerte de solde",
-    "notes": "Notes"
+    "notes": "Notes",
+    "linkedMethod": "Carte / portefeuille lié",
+    "linkedNone": "Non lié",
+    "linkedFoot": "Les débits de ce compte sont payés par la carte ou le portefeuille lié ; sans solde propre, ils comptent dans son autonomie."
   },
   "logo": {
     "uploaded": "Importée",

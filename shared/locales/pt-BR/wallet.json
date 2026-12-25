@@ -30,7 +30,8 @@
     "periodsLeft": { "one": "Resta {count} cobrança", "other": "Restam {count} cobranças" },
     "low": "Insuficiente",
     "enough": "Suficiente",
-    "noBalance": "Saldo não definido"
+    "noBalance": "Saldo não definido",
+    "linked": "Vinculado a {name}"
   },
   "sheet": {
     "topup": "Recarregar / ajustar saldo",
@@ -42,7 +43,9 @@
     "forfeit": "Perdido no vencimento",
     "linked": "Assinaturas vinculadas\n{count}",
     "none": "Nenhuma",
-    "notes": "Notas"
+    "notes": "Notas",
+    "fundingSource": "Fonte de fundos",
+    "boundAccounts": "Contas de loja vinculadas"
   },
   "topup": {
     "toastAdd": "Recarga registrada",
@@ -109,7 +112,10 @@
     "lowAlert": "Alerta de saldo baixo",
     "lowAlertOpt": { "one": "{count} dia antes", "other": "{count} dias antes" },
     "lowAlertAria": "Alerta de saldo",
-    "notes": "Notas"
+    "notes": "Notas",
+    "linkedMethod": "Cartão / carteira vinculada",
+    "linkedNone": "Não vinculado",
+    "linkedFoot": "As cobranças desta conta são pagas pelo cartão ou carteira vinculada; sem saldo próprio, contam para a autonomia dele."
   },
   "logo": {
     "uploaded": "Enviado",

@@ -7,6 +7,7 @@ import { channelsOf, DEFAULT_SETTINGS, type AppState, type Payment, type Payment
 import { PREF_KEYS, mergePrefs } from './prefs.ts';
 import { isLocale, t } from './i18n.ts';
 import { clearable, objectSchema, textSchema, daySchema, nullable } from './tool-schema.ts';
+import { methodLinkError, methodsLinkedTo } from './method-links.ts';
 import { PUBLIC_TITLE_MAX, validPublicAvatar, validPublicPage } from './public-layout.ts';
 
 const START_PAGE_PATHS = ['overview', 'list', 'calendar', 'report', 'wallet', 'family', 'behalf', 'assistant', 'connect'];
@@ -27,6 +28,10 @@ export const METHOD_FIELDS = objectSchema({
   order: { type: 'integer', minimum: 0 },
   lowRunwayDays: nullable({ type: 'number', minimum: 0 }),
   cashback: nullable({ type: 'number', minimum: 0 }),
+  linkedMethodId: {
+    ...nullable(textSchema),
+    description: 'Funding source: id of the card/wallet this store account (appstore/googleplay) is bound to; null clears. Must exist, not itself, no cycles.',
+  },
 });
 export const TOP_UP_FIELDS = objectSchema({
   date: daySchema,
@@ -100,6 +105,7 @@ export function methodReferences(st: AppState, id: string) {
         (p.payments ?? []).filter((x) => usesMethod(x, id)).map((x) => ({ subscription: s.id, name: s.name, kind: 'payment', date: x.date })),
       ),
     ]),
+    ...methodsLinkedTo(st.methods, id).map((m) => ({ method: m.id, name: m.name, kind: 'linked_method' })),
     ...(st.settings.defaultMethodId === id ? [{ kind: 'default_method' }] : []),
   ];
 }
@@ -142,7 +148,19 @@ export function deleteMethodData(st: AppState, id: string, into?: string | null)
       payments: move(s.payments),
       phases: s.phases?.map((p) => ({ ...p, methodId: p.methodId === id ? target : p.methodId, payments: move(p.payments) })),
     }));
-  return { references, subscriptions, settings: st.settings.defaultMethodId === id ? { ...st.settings, defaultMethodId: target } : st.settings };
+  // 绑定了这张卡的商店账号：绑定关系跟订阅引用同一口径，迁到 into 或清空，不留悬空引用。
+  // 迁到自己绑定的账号会成环（如删卡 B、把 A→B 迁成 A→A 的来源），那种情况直接清空。
+  const methods = methodsLinkedTo(st.methods, id).map((m) => {
+    const next = { ...m, linkedMethodId: target };
+    if (!target || methodLinkError(st.methods, next)) delete next.linkedMethodId;
+    return next;
+  });
+  return {
+    references,
+    subscriptions,
+    methods,
+    settings: st.settings.defaultMethodId === id ? { ...st.settings, defaultMethodId: target } : st.settings,
+  };
 }
 /** 删除订阅时一并去掉它在公开页隐藏列表里的 id（网页删订阅与 MCP delete_subscription 共用） */
 export function deleteSubscriptionSettings(settings: Settings, id: string): Settings {
@@ -214,9 +232,12 @@ export function personEdit(st: AppState, person: Person, deleting: boolean, into
 export function validateCurrency(st: Pick<AppState, 'fx'>, code: string): void {
   if (!CURRENCY_CODE.test(code) || !(st.fx.rates[code] > 0)) throw new Error(t('mcp.error.unsupportedCurrency', { code }));
 }
-export function validateMethod(st: Pick<AppState, 'fx'>, m: PaymentMethod): void {
+export function validateMethod(st: Pick<AppState, 'fx' | 'methods'>, m: PaymentMethod, prev?: PaymentMethod): void {
   if (!m.name?.trim()) throw new Error(t('mcp.error.invalidInput', { field: 'name' }));
   validateCurrency(st, m.currency);
+  // 绑定关系只拦本次新引入的：旧记录里指向已删卡的悬空引用不拦改备注，读取时忽略
+  if (m.linkedMethodId && m.linkedMethodId !== prev?.linkedMethodId && methodLinkError(st.methods, m))
+    throw new Error(t('mcp.error.invalidInput', { field: 'linkedMethodId' }));
 }
 export function safeSettings(st: AppState) {
   return {

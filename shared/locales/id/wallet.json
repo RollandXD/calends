@@ -27,7 +27,8 @@
     "periodsLeft": { "other": "Sisa {count} tagihan" },
     "low": "Tidak cukup",
     "enough": "Cukup",
-    "noBalance": "Saldo belum diatur"
+    "noBalance": "Saldo belum diatur",
+    "linked": "Terikat ke {name}"
   },
   "sheet": {
     "topup": "Top up / sesuaikan saldo",
@@ -39,7 +40,9 @@
     "forfeit": "Hangus saat kedaluwarsa",
     "linked": "Langganan terhubung\n{count}",
     "none": "Tidak ada",
-    "notes": "Catatan"
+    "notes": "Catatan",
+    "fundingSource": "Sumber dana",
+    "boundAccounts": "Akun toko terikat"
   },
   "topup": {
     "toastAdd": "Top up dicatat",
@@ -106,7 +109,10 @@
     "lowAlert": "Peringatan saldo rendah",
     "lowAlertOpt": { "other": "{count} hari sebelumnya" },
     "lowAlertAria": "Peringatan saldo",
-    "notes": "Catatan"
+    "notes": "Catatan",
+    "linkedMethod": "Kartu / dompet terikat",
+    "linkedNone": "Tidak terikat",
+    "linkedFoot": "Tagihan lewat akun ini dibayar kartu atau dompet terikat; tanpa saldo sendiri, tagihan masuk ke runway-nya."
   },
   "logo": {
     "uploaded": "Diunggah",

@@ -27,7 +27,8 @@
     "periodsLeft": { "one": "{count} charge left", "other": "{count} charges left" },
     "low": "Insufficient",
     "enough": "Sufficient",
-    "noBalance": "No balance set"
+    "noBalance": "No balance set",
+    "linked": "Bound to {name}"
   },
   "sheet": {
     "topup": "Top up / adjust balance",
@@ -39,7 +40,9 @@
     "forfeit": "Forfeited at expiry",
     "linked": "Linked subscriptions\n{count}",
     "none": "None",
-    "notes": "Notes"
+    "notes": "Notes",
+    "fundingSource": "Funding source",
+    "boundAccounts": "Bound store accounts"
   },
   "topup": {
     "toastAdd": "Top-up recorded",
@@ -106,7 +109,10 @@
     "lowAlert": "Low balance alert",
     "lowAlertOpt": { "one": "{count} day before", "other": "{count} days before" },
     "lowAlertAria": "Balance alert",
-    "notes": "Notes"
+    "notes": "Notes",
+    "linkedMethod": "Bound card / wallet",
+    "linkedNone": "Not bound",
+    "linkedFoot": "Charges through this account are paid by the bound card or wallet, and count toward its balance runway when this account has no balance of its own."
   },
   "logo": {
     "uploaded": "Uploaded",

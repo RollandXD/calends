@@ -27,7 +27,8 @@
     "periodsLeft": { "other": "Còn {count} khoản phí" },
     "low": "Không đủ",
     "enough": "Đủ",
-    "noBalance": "Chưa đặt số dư"
+    "noBalance": "Chưa đặt số dư",
+    "linked": "Liên kết {name}"
   },
   "sheet": {
     "topup": "Nạp tiền / điều chỉnh số dư",
@@ -39,7 +40,9 @@
     "forfeit": "Mất khi hết hạn",
     "linked": "Gói đăng ký liên kết\n{count}",
     "none": "Không có",
-    "notes": "Ghi chú"
+    "notes": "Ghi chú",
+    "fundingSource": "Nguồn tiền",
+    "boundAccounts": "Tài khoản cửa hàng đã liên kết"
   },
   "topup": {
     "toastAdd": "Đã ghi nhận nạp tiền",
@@ -106,7 +109,10 @@
     "lowAlert": "Cảnh báo số dư thấp",
     "lowAlertOpt": { "other": "Trước {count} ngày" },
     "lowAlertAria": "Cảnh báo số dư",
-    "notes": "Ghi chú"
+    "notes": "Ghi chú",
+    "linkedMethod": "Thẻ / ví liên kết",
+    "linkedNone": "Không liên kết",
+    "linkedFoot": "Các khoản thu qua tài khoản này do thẻ hoặc ví liên kết trả; khi không có số dư riêng, chúng tính vào thời gian duy trì của thẻ đó."
   },
   "logo": {
     "uploaded": "Đã tải lên",

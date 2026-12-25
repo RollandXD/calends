@@ -43,7 +43,8 @@
     },
     "low": "不足",
     "enough": "十分",
-    "noBalance": "残高未設定"
+    "noBalance": "残高未設定",
+    "linked": "{name} に連携"
   },
   "sheet": {
     "topup": "チャージ / 残高を調整",
@@ -55,7 +56,9 @@
     "forfeit": "期限切れで失効",
     "linked": "紐づいたサブスク\n{count}",
     "none": "なし",
-    "notes": "メモ"
+    "notes": "メモ",
+    "fundingSource": "支払い元",
+    "boundAccounts": "連携中のストアアカウント"
   },
   "topup": {
     "toastAdd": "チャージを記録しました",
@@ -124,7 +127,10 @@
       "other": "{count}日前"
     },
     "lowAlertAria": "残高アラート",
-    "notes": "メモ"
+    "notes": "メモ",
+    "linkedMethod": "連携カード / ウォレット",
+    "linkedNone": "連携しない",
+    "linkedFoot": "このアカウントの請求は連携カード／ウォレットから支払われます。残高未設定時はその継続期間に算入されます。"
   },
   "logo": {
     "uploaded": "アップロード済み",

@@ -30,7 +30,8 @@
     "periodsLeft": { "one": "Queda {count} cobro", "other": "Quedan {count} cobros" },
     "low": "Insuficiente",
     "enough": "Suficiente",
-    "noBalance": "Sin saldo definido"
+    "noBalance": "Sin saldo definido",
+    "linked": "Vinculado a {name}"
   },
   "sheet": {
     "topup": "Recargar / ajustar saldo",
@@ -42,7 +43,9 @@
     "forfeit": "Se pierde al vencer",
     "linked": "Suscripciones vinculadas\n{count}",
     "none": "Ninguna",
-    "notes": "Notas"
+    "notes": "Notas",
+    "fundingSource": "Fuente de fondos",
+    "boundAccounts": "Cuentas de tienda vinculadas"
   },
   "topup": {
     "toastAdd": "Recarga registrada",
@@ -109,7 +112,10 @@
     "lowAlert": "Alerta de saldo bajo",
     "lowAlertOpt": { "one": "{count} día antes", "other": "{count} días antes" },
     "lowAlertAria": "Alerta de saldo",
-    "notes": "Notas"
+    "notes": "Notas",
+    "linkedMethod": "Tarjeta / billetera vinculada",
+    "linkedNone": "Sin vincular",
+    "linkedFoot": "Los cargos de esta cuenta los paga la tarjeta o billetera vinculada; sin saldo propio, cuentan en su autonomía."
   },
   "logo": {
     "uploaded": "Subido",

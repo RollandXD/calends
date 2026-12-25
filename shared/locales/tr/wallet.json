@@ -27,7 +27,8 @@
     "periodsLeft": { "one": "{count} ödeme kaldı", "other": "{count} ödeme kaldı" },
     "low": "Yetersiz",
     "enough": "Yeterli",
-    "noBalance": "Bakiye belirtilmedi"
+    "noBalance": "Bakiye belirtilmedi",
+    "linked": "{name} ile bağlı"
   },
   "sheet": {
     "topup": "Yükle / bakiyeyi düzelt",
@@ -39,7 +40,9 @@
     "forfeit": "Süre sonunda yanar",
     "linked": "Bağlı abonelikler\n{count}",
     "none": "Yok",
-    "notes": "Notlar"
+    "notes": "Notlar",
+    "fundingSource": "Fon kaynağı",
+    "boundAccounts": "Bağlı mağaza hesapları"
   },
   "topup": {
     "toastAdd": "Yükleme kaydedildi",
@@ -106,7 +109,10 @@
     "lowAlert": "Düşük bakiye uyarısı",
     "lowAlertOpt": { "one": "{count} gün önce", "other": "{count} gün önce" },
     "lowAlertAria": "Bakiye uyarısı",
-    "notes": "Notlar"
+    "notes": "Notlar",
+    "linkedMethod": "Bağlı kart / cüzdan",
+    "linkedNone": "Bağlı değil",
+    "linkedFoot": "Bu hesaptan yapılan çekimleri bağlı kart veya cüzdan öder; kendi bakiyesi yoksa çekimler onun süresine sayılır."
   },
   "logo": {
     "uploaded": "Yüklendi",

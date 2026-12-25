@@ -48,7 +48,8 @@
     },
     "low": "Reicht nicht",
     "enough": "Reicht",
-    "noBalance": "Kein Guthaben festgelegt"
+    "noBalance": "Kein Guthaben festgelegt",
+    "linked": "Gebunden an {name}"
   },
   "sheet": {
     "topup": "Aufladen / Guthaben anpassen",
@@ -60,7 +61,9 @@
     "forfeit": "Verfällt bei Ablauf",
     "linked": "Verknüpfte Abos\n{count}",
     "none": "Keine",
-    "notes": "Notizen"
+    "notes": "Notizen",
+    "fundingSource": "Finanzierungsquelle",
+    "boundAccounts": "Gebundene Store-Konten"
   },
   "topup": {
     "toastAdd": "Aufladung erfasst",
@@ -130,7 +133,10 @@
       "other": "{count} Tage vorher"
     },
     "lowAlertAria": "Guthabenwarnung",
-    "notes": "Notizen"
+    "notes": "Notizen",
+    "linkedMethod": "Gebundene Karte / Wallet",
+    "linkedNone": "Nicht gebunden",
+    "linkedFoot": "Abbuchungen über dieses Konto zahlt die gebundene Karte oder Wallet; ohne eigenes Guthaben zählen sie zu deren Laufzeit."
   },
   "logo": {
     "uploaded": "Hochgeladen",

@@ -21,6 +21,7 @@ import { chargeBaseOrNaN, convertOn } from './fx.ts';
 import { isSettled, settle, type Period } from './receivables.ts';
 import { transferError } from './transfers.ts';
 import { meterError } from './meters.ts';
+import { runwaySourceIds } from './method-links.ts';
 import { perkError, resaleError } from './perks.ts';
 import {
   availActiveDays,
@@ -2959,12 +2960,14 @@ export function runwayFor(method: PaymentMethod, state: AppState, today: string,
   state = resolveState(state);
   // 按阶段展开：换区前后可能用不同的支付方式。月消耗仍按阶段的支付方式
   const phases = state.subscriptions.flatMap(phaseSubs);
-  const subs = phases.filter((s) => s.methodId === method.id);
+  // 经绑定账号扣的款最终从这张卡出（账号自己没设余额时）：一并计入续航与月消耗
+  const sourceIds = runwaySourceIds(state.methods, method);
+  const subs = phases.filter((s) => s.methodId && sourceIds.has(s.methodId));
   // 校准日写成未来时按今天算，否则这段时间的扣款会被跳过
   const asOf = method.balanceAsOf && method.balanceAsOf < today ? method.balanceAsOf : today;
   const horizon = addMonths(today, Math.max(12, horizonMonths));
   // 余额按每笔实际的来源扣：单笔记的支付方式优先，拆分付款按份额；预测的扣款没有单笔记录，仍归阶段的支付方式
-  const share = (c: Charge) => chargeSources(c).reduce((a, x) => a + (x.methodId === method.id ? x.share : 0), 0);
+  const share = (c: Charge) => chargeSources(c).reduce((a, x) => a + (x.methodId && sourceIds.has(x.methodId) ? x.share : 0), 0);
   // 余额按实际扣款日走：分开记的合并缴只扣一次（见 cashChargesBetween）
   const charges = phases
     .flatMap((s) => cashChargesBetween(s, addDays(asOf, 1), horizon, today))

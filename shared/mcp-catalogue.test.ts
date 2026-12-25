@@ -29,6 +29,9 @@ const updatedHashes: Record<string, string> = {
   spending_stats: '6237a3f461b17fc8a9010920d15769e53059017def5072a521d1764cce09ea27',
   get_insights: 'dd7078afff21208623104beafa2fe7b5c84bad31f7fc1bcc00fd34c41e72f993',
   record_resale: 'a4e9e42866b0ade30be16a3fd34a2c85a4f30c51e45bee030d12de9ac8eaca82',
+  // linkedMethodId（#66）：set 新增资金来源字段，list 返回绑定与反向关联
+  update_payment_method: '79477b330c2c1d71545b860cd4a956cd990ecc975668388e702804762f31810f',
+  list_payment_methods: '348d64478f059529e397b0e4f274b3f7b25d7de0eff30a435221ff5886e0cee4',
 };
 const originalNames = frozen.catalogue.map((r: unknown[]) => r[0]);
 originalNames.splice(originalNames.indexOf('update_subscription') + 1, 0, 'batch_update_subscriptions');

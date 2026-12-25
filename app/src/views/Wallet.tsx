@@ -47,6 +47,7 @@ import type { StudioInput } from '../icon-studio.ts';
 import type { IconFormatState } from '../../../shared/icon-format.ts';
 import { faviconOf, isImageIcon } from '../../../shared/icon.ts';
 import { methodReferences } from '../../../shared/ledger-edit.ts';
+import { linkableMethods, methodsLinkedTo, runwaySourceIds } from '../../../shared/method-links.ts';
 import { go } from '../router.ts';
 import { BANKS } from '../../../shared/banks.ts';
 import { CurrencySelect, CurrencyTag, Picker, RegionSelect } from '../components/Picker.tsx';
@@ -143,9 +144,17 @@ function projFoot(r: Runway, m: PaymentMethod): string | undefined {
 }
 
 /** 这张卡正在付的订阅：按当前阶段归属（换区后新旧两段并行时，两张卡各算各的）；代付的钱不算我的支出。卡面与卡片详情同一口径 */
-function paysWith(s: Subscription, m: PaymentMethod, today: string): boolean {
-  return !s.proxy && [currentPhase(s, today), ...activePhases(s, today)].some((v) => v.methodId === m.id);
+function paysWith(s: Subscription, m: PaymentMethod, today: string, methods: PaymentMethod[]): boolean {
+  // 经绑定账号扣的款算这张卡在付（账号自己设了余额的除外，与续航同一口径）
+  const sourceIds = runwaySourceIds(methods, m);
+  return !s.proxy && [currentPhase(s, today), ...activePhases(s, today)].some((v) => v.methodId && sourceIds.has(v.methodId));
 }
+
+/** 绑定目标的显示名：卡名加尾号，如「Infini 卡 ****6988」；名字里已含尾号时不重复拼 */
+const linkedLabel = (m: PaymentMethod) => {
+  const name = methodName(m);
+  return m.last4 && !name.includes(m.last4) ? `${name} ****${m.last4}` : name;
+};
 
 /** 卡面右下角的小字：设了余额的说还够扣几期，没设的显示卡号尾号 */
 function cardHint(m: PaymentMethod, r: Runway | undefined): string {
@@ -254,10 +263,13 @@ export function Wallet({ state, today, onOpen }: { state: AppState; today: strin
             <SortableContext items={state.methods.map((m) => m.id)} strategy={rectSortingStrategy} disabled={ro}>
               <div className={`wallet-grid ${dragging ? 'dragging' : ''}`}>
                 {state.methods.map((m) => {
-                  const liveHere = live.filter((s) => paysWith(s, m, today));
+                  const liveHere = live.filter((s) => paysWith(s, m, today, state.methods));
                   const r = runwayFor(m, state, today);
+                  const linkedTarget = state.methods.find((x) => x.id === m.linkedMethodId);
                   // 卡面角上写着卡的币种，没设余额的卡每月支出也按卡的币种写，与设了余额的卡一致
-                  const monthly = sumTotals(liveHere.map((s) => monthlyTotal(state, s, today, m.id, false, m.currency)));
+                  const monthly = sumTotals(
+                    liveHere.flatMap((s) => [...runwaySourceIds(state.methods, m)].map((id) => monthlyTotal(state, s, today, id, false, m.currency))),
+                  );
                   return (
                     <SortableCard key={m.id} m={m} onOpen={() => setOpen(m.id)}>
                       <CardFace
@@ -275,7 +287,9 @@ export function Wallet({ state, today, onOpen }: { state: AppState; today: strin
                             ? totalNote(monthly)
                             : r && r.monthlyDrain > 0
                               ? t('wallet.card.subs', { count: liveHere.length })
-                              : cardHint(m, r)
+                              : linkedTarget
+                                ? t('wallet.card.linked', { name: linkedLabel(linkedTarget) })
+                                : cardHint(m, r)
                         }
                       />
                     </SortableCard>
@@ -394,7 +408,10 @@ function MethodSheet({
   const r = runwayFor(m, state, today);
   // 关联订阅：还在用的（含买断）在前，已退订、被停用的排到后面；同组内保持原有顺序
   const stopped = (s: Subscription) => isStopped(effectiveStatus(bundleView(s, state.subscriptions), today));
-  const subs = state.subscriptions.filter((s) => s.methodId === m.id).sort((a, b) => Number(stopped(a)) - Number(stopped(b)));
+  const sourceIds = runwaySourceIds(state.methods, m);
+  const subs = state.subscriptions.filter((s) => s.methodId && sourceIds.has(s.methodId)).sort((a, b) => Number(stopped(a)) - Number(stopped(b)));
+  const funding = state.methods.find((x) => x.id === m.linkedMethodId);
+  const bound = methodsLinkedTo(state.methods, m.id);
   const ro = !!state.readonly;
   return (
     <Sheet
@@ -467,11 +484,12 @@ function MethodSheet({
           </Group>
         )}
         {/* 标题的数与卡面「N 个订阅」同一口径（在付的）；已停的仍按原样淡显排在后面 */}
-        <Group title={t('wallet.sheet.linked', { count: liveSubs(state, today).filter((s) => paysWith(s, m, today)).length })}>
+        <Group title={t('wallet.sheet.linked', { count: liveSubs(state, today).filter((s) => paysWith(s, m, today, state.methods)).length })}>
           {subs.length === 0 && <div className="cell muted">{t('wallet.sheet.none')}</div>}
           {subs.map((s) => (
             <Cell
               key={s.id}
+              sub={s.methodId !== m.id ? state.methods.find((x) => x.id === s.methodId)?.name : undefined}
               label={
                 <span className="row" style={{ opacity: stopped(s) ? 0.45 : 1 }}>
                   <SubIcon sub={s} size={28} />
@@ -492,6 +510,23 @@ function MethodSheet({
             </Cell>
           ))}
         </Group>
+        {(funding || bound.length > 0) && (
+          <Group>
+            {funding && (
+              <Cell label={t('wallet.sheet.fundingSource')}>
+                <span className="row">
+                  <MethodMark m={funding} size={22} />
+                  {linkedLabel(funding)}
+                </span>
+              </Cell>
+            )}
+            {bound.length > 0 && (
+              <Cell label={t('wallet.sheet.boundAccounts')} sub={bound.map((x) => methodName(x)).join('、')}>
+                {bound.length}
+              </Cell>
+            )}
+          </Group>
+        )}
         {m.notes && (
           <Group title={t('wallet.sheet.notes')}>
             <div className="cell" style={{ fontSize: 'var(--fs-2)' }}>
@@ -948,7 +983,27 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
           <Cell label={t('wallet.editor.cashback')}>
             <NumInput className="num" value={f.cashback} placeholder={t('wallet.editor.cashbackPh')} onValue={(n) => up({ cashback: n || undefined })} />
           </Cell>
+          <Cell label={t('wallet.editor.linkedMethod')}>
+            <Picker
+              value={f.linkedMethodId ?? ''}
+              onChange={(v) => up({ linkedMethodId: v || undefined })}
+              options={[
+                { value: '', label: t('wallet.editor.linkedNone') },
+                ...linkableMethods(state.methods, f.id).map((x) => ({
+                  value: x.id,
+                  label: linkedLabel(x),
+                  icon: <MethodMark m={x} size={20} />,
+                })),
+              ]}
+              ariaLabel={t('wallet.editor.linkedMethod')}
+            />
+          </Cell>
         </Group>
+        {f.linkedMethodId && (
+          <p className="muted" style={{ margin: 0 }}>
+            {t('wallet.editor.linkedFoot')}
+          </p>
+        )}
         {balanceKind && (
           <Group title={t('wallet.editor.balanceGroup')} foot={balanceFoot}>
             <Cell label={t('wallet.editor.balance')}>

@@ -512,6 +512,13 @@ export interface PaymentMethod {
   url?: string;
   /** 充值记录：充进多少（账户币种），以及实际花了多少（如买礼品卡的人民币成本） */
   topUps?: TopUp[];
+  /**
+   * 资金来源：商店账号（appstore / googleplay）绑定的卡或钱包的 id，扣款最终从那里出。
+   * 只能指向已存在的支付方式，不能绑自己或成环（见 shared/method-links.ts）。
+   * 本条目自己的 balance 仍表示独立资金（如礼品卡余额）；没设余额时，
+   * 经它扣的款计入资金来源卡的续航。公开页不下发此字段。
+   */
+  linkedMethodId?: string;
 }
 
 export interface TopUp {

@@ -43,7 +43,8 @@
     },
     "low": "부족",
     "enough": "충분",
-    "noBalance": "잔액 미설정"
+    "noBalance": "잔액 미설정",
+    "linked": "{name}에 연결됨"
   },
   "sheet": {
     "topup": "충전 / 잔액 조정",
@@ -55,7 +56,9 @@
     "forfeit": "만료 시 소멸",
     "linked": "연결된 구독\n{count}",
     "none": "없음",
-    "notes": "메모"
+    "notes": "메모",
+    "fundingSource": "자금 출처",
+    "boundAccounts": "연결된 스토어 계정"
   },
   "topup": {
     "toastAdd": "충전을 기록했습니다",
@@ -124,7 +127,10 @@
       "other": "{count}일 전"
     },
     "lowAlertAria": "잔액 알림",
-    "notes": "메모"
+    "notes": "메모",
+    "linkedMethod": "연결된 카드 / 지갑",
+    "linkedNone": "연결 안 함",
+    "linkedFoot": "이 계정의 청구는 연결된 카드나 지갑에서 결제되며, 자체 잔액이 없으면 그 카드의 지속 기간에 포함됩니다."
   },
   "logo": {
     "uploaded": "업로드됨",

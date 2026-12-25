@@ -37,6 +37,7 @@ import { yearOutlook } from '../../shared/scope-report.ts';
 import { paidThrough } from '../../shared/receivables.ts';
 import { namesInQuery, normName, peopleLedger, personAmounts } from '../../shared/people.ts';
 import { t } from '../../shared/i18n.ts';
+import { methodsLinkedTo } from '../../shared/method-links.ts';
 import { searchAppStore } from '../appstore.ts';
 import { resaleReport, filteredSubs, LIST_FILTER, monthReportOut, scopeReportOut } from './report-tools.ts';
 import { objectSchema as obj } from '../../shared/tool-schema.ts';
@@ -680,7 +681,7 @@ export const get_trends: Tool = {
 export const list_payment_methods: Tool = {
   name: 'list_payment_methods',
   description:
-    'Payment methods (bank cards, App Store region balances, crypto cards, prepaid balances…) with current estimated balance, monthly drain, runway (how long the balance lasts, first shortfall) and a top-up suggestion.',
+    'Payment methods (bank cards, App Store region balances, crypto cards, prepaid balances…) with current estimated balance, monthly drain, runway (how long the balance lasts, first shortfall) and a top-up suggestion. linked_method_id is the funding source a store account is bound to; linked_methods lists store accounts bound to this card/wallet.',
   inputSchema: obj({ topup_months: { type: 'integer', default: 6 } }),
   async run(a, ctx) {
     const { st, today } = await state(ctx);
@@ -697,6 +698,8 @@ export const list_payment_methods: Tool = {
           kind: m.kind,
           currency: m.currency,
           region: m.region ?? null,
+          linked_method_id: m.linkedMethodId ?? null,
+          linked_methods: methodsLinkedTo(st.methods, m.id).map((x) => ({ id: x.id, name: x.name, kind: x.kind })),
           balance: r ? fin(r.current) : (m.balance ?? null),
           balance_as_of: m.balanceAsOf ?? null,
           balance_expires: m.balanceExpires ?? null,
