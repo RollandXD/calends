@@ -389,6 +389,11 @@
     "needTotal": "La cuenta necesita {amount} en 30 d",
     "current": "Actual",
     "spillsNext": "Saldo insuficiente: el {date} se cobrará de {card}",
-    "qualified": "{name}: {text}"
+    "qualified": "{name}: {text}",
+    "after": "Quedan {amount}",
+    "balance": "Saldo {amount}",
+    "lack": "Faltan {amount}",
+    "idle": "Esta vez no se usa",
+    "splitNext": "{name} cubre {amount}; el resto, {card}"
   }
 }

@@ -356,6 +356,11 @@
     "needTotal": "该账户 30 天内共需补 {amount}",
     "current": "当前",
     "spillsNext": "余额不够，{date} 这笔改从 {card} 扣",
-    "qualified": "{name}：{text}"
+    "qualified": "{name}：{text}",
+    "after": "付完剩 {amount}",
+    "balance": "余额 {amount}",
+    "lack": "差 {amount}",
+    "idle": "这次用不到",
+    "splitNext": "{name} 只够付 {amount}，剩下的从 {card} 扣"
   }
 }

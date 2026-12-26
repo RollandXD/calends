@@ -356,6 +356,11 @@
     "needTotal": "該帳戶 30 天內共需補 {amount}",
     "current": "目前",
     "spillsNext": "餘額不足，{date} 這筆改從 {card} 扣",
-    "qualified": "{name}：{text}"
+    "qualified": "{name}：{text}",
+    "after": "付完剩 {amount}",
+    "balance": "餘額 {amount}",
+    "lack": "差 {amount}",
+    "idle": "這次用不到",
+    "splitNext": "{name} 只夠付 {amount}，剩下的從 {card} 扣"
   }
 }

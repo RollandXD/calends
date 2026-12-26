@@ -368,6 +368,11 @@
     "needTotal": "Tài khoản cần bổ sung {amount} trong 30 ngày",
     "current": "Hiện tại",
     "spillsNext": "Số dư không đủ, kỳ {date} chuyển sang {card}",
-    "qualified": "{name}: {text}"
+    "qualified": "{name}: {text}",
+    "after": "Còn lại {amount}",
+    "balance": "Số dư {amount}",
+    "lack": "Thiếu {amount}",
+    "idle": "Lần này không dùng đến",
+    "splitNext": "{name} trả {amount}, phần còn lại từ {card}"
   }
 }

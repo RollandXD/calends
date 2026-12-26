@@ -389,6 +389,11 @@
     "needTotal": "Konto braucht {amount} in 30 Tg.",
     "current": "Aktuell",
     "spillsNext": "Guthaben zu niedrig, Abbuchung am {date} erfolgt von {card}",
-    "qualified": "{name}: {text}"
+    "qualified": "{name}: {text}",
+    "after": "Danach {amount}",
+    "balance": "Guthaben {amount}",
+    "lack": "{amount} fehlen",
+    "idle": "Diesmal nicht nötig",
+    "splitNext": "{name} zahlt {amount}, {card} den Rest"
   }
 }

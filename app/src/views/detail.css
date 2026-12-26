@@ -1168,8 +1168,8 @@
 }
 
 /*
- * 订阅详情里的支付链路：不套盒子，几站之间用一条线连到底，占满整行；这一站付不出下一笔时线变虚。
- * 余额够不够写在线的下面，只补充链路上看不出来的
+ * 订阅详情里的支付链路：和钱包页同一种插卡画法（ChargeStack.tsx）。源头的卡在最后面，商家直接找的那张在最前面，
+ * 小票压在它下面，写这一笔多少钱、余额够不够
  */
 .dt-pay-sec {
   display: flex;
@@ -1190,83 +1190,92 @@
 .dt-pay-h > b {
   font-weight: 600;
 }
-.dt-pay-flow {
-  display: flex;
-  align-items: center;
+.dt-stack {
+  width: 100%;
+  max-width: 460px;
+  margin: 2px auto 0;
+}
+.dt-stack > ol {
   padding: 0;
   list-style: none;
 }
-.dt-pay-flow li {
-  display: flex;
-  align-items: center;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-/* 除了最后一站，每站带着后面那段线一起伸展；线再短也看得出方向 */
-.dt-pay-flow li:not(:last-child) {
-  flex: 1 1 auto;
-}
-.dt-pay-link {
-  --link: var(--gray-9);
+/* 后一张压住前一张的下沿；打开时从最前面那张后面依次抽出来 */
+.dt-stack li {
   position: relative;
-  flex: 1 0 28px;
-  height: 1.5px;
-  margin: 0 14px;
-  background: var(--link);
+  z-index: 1;
+  /* 越靠后的越窄一点，和钱包页一样有前后 */
+  margin-inline: calc(var(--up) * 8px);
+  animation: dt-fan 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-.dt-pay-link::after {
-  content: '';
-  position: absolute;
-  right: -1px;
-  top: 50%;
-  width: 7px;
-  height: 8px;
-  translate: 0 -50%;
-  background: var(--link);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+.dt-stack li + li {
+  margin-top: -8px;
 }
-li.bad > .dt-pay-link {
-  --link: var(--red-9);
+.dt-stack .sk-card.paycard {
+  height: 62px;
 }
-li.warn > .dt-pay-link {
-  --link: var(--orange-9);
+.dt-stack li:last-child > .sk-card.paycard {
+  height: 54px;
 }
-li:is(.bad, .warn) > .dt-pay-link {
-  background: repeating-linear-gradient(90deg, var(--link) 0 5px, transparent 5px 9px);
+.dt-stack .sk-head {
+  height: 54px;
 }
-.dt-pay-stop {
+.dt-stack .sk-name > small {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  margin: 0 -8px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--label);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--duration) var(--ease);
+  flex-wrap: wrap;
+  gap: 0 10px;
+  height: 1.3em;
+  white-space: normal;
 }
-.dt-pay-stop.static {
-  cursor: default;
+/* 这一笔轮不到它：还在路上，但退到后面去 */
+.dt-stack .idle > .sk-head {
+  opacity: 0.72;
 }
-.dt-pay-stop:not(.static):hover {
-  background: var(--hover);
+@media (hover: hover) {
+  .dt-stack button.sk-card {
+    transition: translate var(--duration) var(--ease);
+  }
+  .dt-stack button.sk-card:hover {
+    translate: 0 -4px;
+  }
 }
-.dt-pay-mark {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+@keyframes dt-fan {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--up) * 46px);
+  }
 }
-/* 宽屏一行里悬停就看得出能点，箭头只在竖排时出现，免得和方向箭头混在一起 */
-.dt-pay-go {
-  display: none;
-  flex-shrink: 0;
-  margin-left: auto;
-  color: var(--label-3);
+.dt-bill {
+  position: relative;
+  margin: -10px 10px 0;
+  padding: 20px 16px 16px;
+  background: var(--card-2);
+  -webkit-mask: radial-gradient(circle at 5px 100%, transparent 4px, black 4.5px) 0 0 / 10px 100%;
+  mask: radial-gradient(circle at 5px 100%, transparent 4px, black 4.5px) 0 0 / 10px 100%;
+}
+.dt-bill-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.dt-bill-main small {
+  margin-left: 8px;
+  color: var(--label-2);
+}
+.dt-bill-main > b {
+  font-weight: 600;
+}
+.dt-bill > .dt-pay-health {
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-stack li {
+    animation: none;
+  }
+  .dt-stack button.sk-card {
+    transition: none;
+  }
 }
 .dt-pay-empty {
   display: flex;
@@ -1383,38 +1392,7 @@ li:is(.bad, .warn) > .dt-pay-link {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* 窄屏竖排：图标压在同一条轴线上，线从上一站的图标接到下一站 */
 @container detail-body (max-width: 520px) {
-  .dt-pay-flow,
-  .dt-pay-flow li {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .dt-pay-mark {
-    width: 42px;
-  }
-  .dt-pay-link {
-    flex: none;
-    width: 1.5px;
-    height: 16px;
-    margin: 0 0 2px 20px;
-  }
-  .dt-pay-link::after {
-    left: 50%;
-    right: auto;
-    top: auto;
-    bottom: -1px;
-    width: 8px;
-    height: 7px;
-    translate: -50% 0;
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
-  }
-  li:is(.bad, .warn) > .dt-pay-link {
-    background: repeating-linear-gradient(180deg, var(--link) 0 4px, transparent 4px 7px);
-  }
-  .dt-pay-go {
-    display: block;
-  }
   .dt-pay-health {
     align-items: flex-start;
   }

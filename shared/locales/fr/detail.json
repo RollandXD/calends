@@ -389,6 +389,11 @@
     "needTotal": "Le compte a besoin de {amount} sous 30 j",
     "current": "Actuel",
     "spillsNext": "Solde insuffisant : débit sur {card} le {date}",
-    "qualified": "{name} : {text}"
+    "qualified": "{name} : {text}",
+    "after": "Reste {amount}",
+    "balance": "Solde {amount}",
+    "lack": "Manque {amount}",
+    "idle": "Pas utilisé cette fois",
+    "splitNext": "{name} couvre {amount}, {card} paie le reste"
   }
 }

@@ -389,6 +389,11 @@
     "needTotal": "Account needs {amount} in 30d",
     "current": "Current",
     "spillsNext": "Balance too low, the {date} charge falls back to {card}",
-    "qualified": "{name}: {text}"
+    "qualified": "{name}: {text}",
+    "after": "{amount} left after",
+    "balance": "Balance {amount}",
+    "lack": "{amount} short",
+    "idle": "Not needed this time",
+    "splitNext": "{name} covers {amount}, {card} pays the rest"
   }
 }

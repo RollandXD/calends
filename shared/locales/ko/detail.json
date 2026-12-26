@@ -366,6 +366,11 @@
     "needTotal": "계정 전체 30일 내 {amount} 부족",
     "current": "현재",
     "spillsNext": "잔액 부족으로 {date} 결제는 {card}에서 출금",
-    "qualified": "{name}: {text}"
+    "qualified": "{name}: {text}",
+    "after": "결제 후 {amount}",
+    "balance": "잔액 {amount}",
+    "lack": "{amount} 부족",
+    "idle": "이번에는 사용 안 함",
+    "splitNext": "{name}에서 {amount}, 나머지는 {card}에서 출금"
   }
 }

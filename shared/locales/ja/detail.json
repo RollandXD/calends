@@ -366,6 +366,11 @@
     "needTotal": "口座全体で30日以内に {amount} 不足",
     "current": "現在",
     "spillsNext": "残高不足のため {date} は {card} から引き落とし",
-    "qualified": "{name}：{text}"
+    "qualified": "{name}：{text}",
+    "after": "支払い後 {amount}",
+    "balance": "残高 {amount}",
+    "lack": "{amount} 不足",
+    "idle": "今回は使いません",
+    "splitNext": "{name} から {amount}、残りは {card} から"
   }
 }

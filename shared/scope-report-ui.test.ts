@@ -17,6 +17,7 @@ import { waterfallDomain } from './chart-data.ts';
 import { transformSync } from 'oxc-transform-react';
 import * as billing from './billing.ts';
 import * as paymentChain from './payment-chain.ts';
+import { chargeSteps } from './charge-steps.ts';
 import * as bundle from './bundle.ts';
 import * as perks from './perks.ts';
 import * as format from './format.ts';
@@ -115,6 +116,7 @@ function harness(file: string, names: string, prefs: Record<string, string> = {}
     canUseSingleKey,
     ...billing,
     ...paymentChain,
+    chargeSteps,
     ...bundle,
     ...perks,
     detailHistoryEnd,

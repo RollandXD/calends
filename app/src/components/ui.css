@@ -774,7 +774,7 @@ details[open] > summary::before {
   text-transform: uppercase;
 }
 
-/* ---------- 详情里的一站账户（AccountStop.tsx）：迷你卡面、名字与余额 ---------- */
+/* ---------- 一行小字写的支付路径（AccountStop.tsx）：迷你卡面与名字 ---------- */
 .acct-card {
   --s: 28px;
   position: relative;
@@ -825,30 +825,25 @@ details[open] > summary::before {
   border: var(--hairline) dashed var(--label-3);
   color: var(--label-2);
 }
-.acct-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  text-align: left;
-}
-/* 长名字换行，不截断：路径只有几站，认错账户比多一行更糟 */
-.acct-name {
-  font-size: var(--fs-2);
-  font-weight: 600;
-  line-height: 18px;
-  overflow-wrap: anywhere;
-  word-break: keep-all;
-}
-.acct-meta {
-  display: flex;
+.route-line {
+  display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
   font-size: var(--fs-1);
-  line-height: 16px;
-  color: var(--label-2);
-  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+.route-line-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.route-line-stop > svg {
+  flex-shrink: 0;
+  margin-right: 2px;
+  color: var(--label-3);
 }
 
 /* ---------- 插在别的卡后面时露出的卡头（StackHead.tsx） ---------- */
@@ -924,48 +919,4 @@ div.sk-card.paycard {
 .paycard .sk-tag.bad {
   background: var(--red-9);
   color: var(--white-a12);
-}
-.acct-meta > :is(.acct-bal, .acct-cb, .acct-pocket) {
-  white-space: nowrap;
-}
-.acct-bal {
-  font-weight: 600;
-  color: var(--label);
-}
-.acct-bal.short {
-  color: var(--red);
-}
-.acct-bal.warn {
-  color: var(--orange);
-}
-.acct-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.acct-cb {
-  font-weight: 500;
-  color: var(--green);
-}
-.route-line {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-width: 0;
-  font-size: var(--fs-1);
-  line-height: 18px;
-}
-.route-line-stop {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.route-line-stop > svg {
-  flex-shrink: 0;
-  margin-right: 2px;
-  color: var(--label-3);
 }

@@ -368,6 +368,11 @@
     "needTotal": "Akun perlu {amount} dalam 30 hari",
     "current": "Saat ini",
     "spillsNext": "Saldo kurang, tagihan {date} beralih ke {card}",
-    "qualified": "{name}: {text}"
+    "qualified": "{name}: {text}",
+    "after": "Sisa {amount}",
+    "balance": "Saldo {amount}",
+    "lack": "Kurang {amount}",
+    "idle": "Kali ini tidak dipakai",
+    "splitNext": "{name} membayar {amount}, sisanya dari {card}"
   }
 }

@@ -380,6 +380,11 @@
     "needTotal": "Hesap 30 günde {amount} gerektiriyor",
     "current": "Güncel",
     "spillsNext": "Bakiye yetersiz, {date} ödemesi {card} üzerinden",
-    "qualified": "{name}: {text}"
+    "qualified": "{name}: {text}",
+    "after": "Sonra {amount} kalır",
+    "balance": "Bakiye {amount}",
+    "lack": "{amount} eksik",
+    "idle": "Bu kez gerekmiyor",
+    "splitNext": "{name} {amount} öder, kalanı {card}"
   }
 }
