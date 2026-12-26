@@ -995,6 +995,22 @@ function manualRollbackFor(view: Subscription, remaining: Payment[], target: Pay
   return undefined;
 }
 
+/** 改写一笔时没有带的来源键沿用原来那一笔的；带了拆分，或换了入口，就不再沿用原来的下游 */
+function keepSources(pay: Payment, target: Payment): Payment {
+  if (pay.funding?.length) return pay;
+  if (!('methodId' in pay) && !('funding' in pay) && target.funding?.length) return { ...pay, funding: target.funding };
+  const sameEntry = !('methodId' in pay) || pay.methodId === target.methodId;
+  const keepFunding = sameEntry && !('fundingMethodId' in pay) && target.fundingMethodId;
+  // 中间钱包跟着最终来源走：来源换了，原来的中间钱包就不一定还在这条路上
+  const keepVia = sameEntry && !('viaMethodId' in pay) && target.viaMethodId && (keepFunding || pay.fundingMethodId === target.fundingMethodId);
+  return {
+    ...pay,
+    ...(!('methodId' in pay) && target.methodId ? { methodId: target.methodId } : {}),
+    ...(keepFunding ? { fundingMethodId: target.fundingMethodId } : {}),
+    ...(keepVia ? { viaMethodId: target.viaMethodId } : {}),
+  };
+}
+
 /** 新增或修改一笔扣款记录；old 为原记录的日期与序号（修改时）；subs 为完整账本以正确跳过父订阅暂停期间的推算扣款 */
 export function savePayment(
   s: Subscription,
@@ -1020,11 +1036,7 @@ export function savePayment(
     const target = list[old.index];
     if (!target) throw new Error(t('mcp.error.invalidTarget'));
     // 资金拆分同理：两个键都没带时沿用原来的拆分；带了拆分就不再沿用单独的支付方式
-    const keepFunding =
-      !('fundingMethodId' in pay) && !pay.funding?.length && (!('methodId' in pay) || pay.methodId === target.methodId) ? target.fundingMethodId : undefined;
-    if (!('methodId' in pay) && !('funding' in pay) && target.funding?.length) pay = { ...pay, funding: target.funding };
-    else if (!('methodId' in pay) && !pay.funding?.length && target.methodId) pay = { ...pay, methodId: target.methodId };
-    if (keepFunding) pay = { ...pay, fundingMethodId: keepFunding };
+    pay = keepSources(pay, target);
     const kept = { ...phases[oi], payments: (phases[oi].payments ?? []).filter((x) => x !== target) };
     const origView = phaseView(phases, oi, s, subs);
     // 改金额、改支付方式，或日期仍早于到期日：仍结清原来那一期，留在原段；手动续订编辑正常续费时保留原期与 nextDue，改为退款/补差/失败时回退 nextDue
@@ -1272,11 +1284,7 @@ function saveSeparatePayment(
   const phases = phasesOf(s);
   if (old) {
     const [oi, target] = findSeparatePayment(phases, old.date, old.index, phase);
-    const keepFunding =
-      !('fundingMethodId' in pay) && !pay.funding?.length && (!('methodId' in pay) || pay.methodId === target.methodId) ? target.fundingMethodId : undefined;
-    if (!('methodId' in pay) && !('funding' in pay) && target.funding?.length) pay = { ...pay, funding: target.funding };
-    else if (!('methodId' in pay) && !pay.funding?.length && target.methodId) pay = { ...pay, methodId: target.methodId };
-    if (keepFunding) pay = { ...pay, fundingMethodId: keepFunding };
+    pay = keepSources(pay, target);
     if (!('periods' in pay) && target.periods && !pay.kind) pay = { ...pay, periods: target.periods };
     phases[oi] = { ...phases[oi], payments: (phases[oi].payments ?? []).filter((x) => x !== target) };
   }

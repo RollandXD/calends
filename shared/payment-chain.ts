@@ -81,6 +81,9 @@ export function canHaveDefaultFunding(m: Pick<PaymentMethod, 'kind' | 'parentId'
   return !!m && (isChannelKind(m.kind) || (!!m.parentId && !isCreditPool(m)));
 }
 
+/** 余额不够这一笔时怎么办：没有单独选过就是先用完余额、差额转给下一个来源。表单与余额推算都读这里 */
+export const shortfallModeOf = (m: Pick<PaymentMethod, 'balanceShortfallMode'>): 'split' | 'whole' => m.balanceShortfallMode ?? 'split';
+
 /** 找出指定母钱包下的全部内部子资金池 */
 export function subPocketsOf<T extends Pick<PaymentMethod, 'id' | 'parentId'>>(methods: readonly T[], parentId: string): T[] {
   return methods.filter((m) => m.parentId === parentId && m.id !== parentId);
@@ -368,6 +371,30 @@ export function resolveChargeRoute(
     });
   }
   return base;
+}
+
+/**
+ * 把一笔扣款的完整路由写成单笔覆盖，读回来（resolveChargeRoute）一定还是这条。
+ * 缺一个字段表示沿用所在阶段；要表达「没有」时写成入口自身：
+ * fundingMethodId = 入口，由入口自己出钱；viaMethodId = 入口，不经过中间钱包
+ */
+export function chargeOverride(base: PaymentRoute, route: PaymentRoute): PaymentRoute {
+  const to = normalizeRoute(route);
+  const from = normalizeRoute(base);
+  if (!to.methodId) return {};
+  const sameEntry = to.methodId === from.methodId;
+  const noVia = sameEntry && !!to.fundingMethodId && to.fundingMethodId === from.fundingMethodId && !!from.viaMethodId;
+  const viaMethodId = to.viaMethodId ?? (noVia ? to.methodId : undefined);
+  const fundingMethodId = to.fundingMethodId ?? (sameEntry && from.fundingMethodId ? to.methodId : undefined);
+  return { methodId: to.methodId, ...(viaMethodId ? { viaMethodId } : {}), ...(fundingMethodId ? { fundingMethodId } : {}) };
+}
+
+/** 校验单笔覆盖：与阶段路由同一套规则，另外允许 chargeOverride 的两种「写成入口自身」 */
+export function chargeOverrideError(base: PaymentRoute, override: PaymentRoute): ReturnType<typeof paymentRouteError> {
+  const methodId = override.methodId ?? base.methodId;
+  const viaMethodId = override.viaMethodId === methodId ? undefined : override.viaMethodId;
+  if (methodId && override.fundingMethodId === methodId && !viaMethodId) return undefined;
+  return paymentRouteError({ methodId, viaMethodId, fundingMethodId: override.fundingMethodId });
 }
 
 /** 在指定阶段里记录一条按生效日的路由变更（返回更新后的 paymentHistory 与最新顶层字段） */

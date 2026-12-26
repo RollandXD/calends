@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
-import { paymentRouteAt, routeHops, type PaymentRoute } from './payment-chain.ts';
-import { changePaymentRoute, rerouteSubs, switchPlan } from './phases.ts';
-import { DEFAULT_SETTINGS, type PaymentMethod, type Subscription } from './types.ts';
+import { cashChargesBetween, nextCharge, routeBalanceHealth, runwaysFor } from './billing.ts';
+import { chargeOverride, chargeOverrideError, normalizeRoute, paymentRouteAt, resolveChargeRoute, routeHops, type PaymentRoute } from './payment-chain.ts';
+import { changePaymentRoute, rerouteSubs, savePayment, switchPlan } from './phases.ts';
+import { spendPiecesBetween } from './scope-report.ts';
+import { DEFAULT_SETTINGS, type AppState, type Payment, type PaymentMethod, type Subscription } from './types.ts';
 
 const hook = registerHooks({
   load(url, ctx, next) {
@@ -34,6 +36,14 @@ const sub = (extra: Partial<Subscription> = {}): Subscription => ({
   status: 'active',
   methodId: 'A',
   ...extra,
+});
+const ledger = (methods: PaymentMethod[], subscriptions: Subscription[]): AppState => ({
+  settings: DEFAULT_SETTINGS,
+  subscriptions,
+  methods,
+  people: [],
+  fx: { base: 'USD', date: TODAY, rates: { USD: 1, CNY: 7 } },
+  fxHistory: {},
 });
 const hops = (r: PaymentRoute) => routeHops(r).join('>');
 const at = (s: Subscription, day: string) => {
@@ -101,6 +111,114 @@ test('同步补丁核对当天生效的来源，不拿以后才生效的那张�
   assert.deepEqual([at(loose.sub(), TODAY), at(loose.sub(), '2026-05-01')], ['S>C', 'S>B']);
 });
 
+test('手工拆分的付款按记下的来源扣，余额不够也不转给没付过钱的卡', () => {
+  const methods = [
+    wallet('W'),
+    wallet('P', { parentId: 'W', poolRole: 'stored', balance: 3, balanceAsOf: '2026-04-01', defaultFundingId: 'A' }),
+    card('A', { balance: 100, balanceAsOf: '2026-04-01' }),
+    card('B', { balance: 100, balanceAsOf: '2026-04-01' }),
+  ];
+  const paid = savePayment(sub({ start: '2026-04-08', methodId: 'B' }), TODAY, {
+    date: '2026-04-08',
+    amount: 20,
+    funding: [
+      { methodId: 'P', amount: 12 },
+      { methodId: 'B', amount: 8 },
+    ],
+  });
+  const runways = runwaysFor(ledger(methods, [paid]), TODAY);
+  assert.deepEqual(
+    ['P', 'B', 'A'].map((id) => runways.get(id)!.current),
+    [-9, 92, 100],
+  );
+});
+
+test('单笔付款写明不经过中间钱包、由入口自己出钱，存下来再读仍然如此', async () => {
+  const methods = [store('S'), wallet('W', { balance: 50, balanceAsOf: '2026-04-01' }), card('A', { balance: 100, balanceAsOf: '2026-04-01' })];
+  const base = sub({ start: '2026-04-15', methodId: 'S', viaMethodId: 'W', fundingMethodId: 'A' });
+  const pay = { subscription: 's1', date: '2026-04-08', amount: 20, allow_duplicate: true };
+  const resolved = (s: Subscription) =>
+    hops(
+      resolveChargeRoute(
+        s,
+        '2026-04-08',
+        s.payments!.find((p) => p.date === '2026-04-08')!,
+      ),
+    );
+
+  const direct = memory(methods, [base]);
+  await direct.call('record_payment', { ...pay, method: 'S', via_method: null, funding_method: 'A' });
+  assert.equal(resolved(direct.sub()), 'S>A');
+  const runways = runwaysFor(await direct.state(), TODAY);
+  assert.deepEqual([runways.get('W')!.current, runways.get('A')!.current], [50, 80]);
+
+  const own = memory(methods, [base]);
+  await own.call('record_payment', { ...pay, funding_method: null });
+  assert.equal(resolved(own.sub()), 'S');
+
+  // 只改金额时，这一笔自己的来源原样留着
+  const edited = savePayment(direct.sub(), TODAY, { date: '2026-04-08', amount: 25 }, { date: '2026-04-08', index: 0 });
+  assert.equal(resolved(edited), 'S>A');
+
+  for (const from of ['S>W>A', 'S>A', 'S', 'A'])
+    for (const to of ['S>W>A', 'S>W>B', 'S>A', 'S>B', 'S', 'A', 'W>A']) {
+      const [a, b] = [from, to].map((x) => x.split('>')).map(([m, x, y]) => normalizeRoute({ methodId: m, viaMethodId: y && x, fundingMethodId: y ?? x }));
+      const written = chargeOverride(a, b);
+      assert.equal(hops(resolveChargeRoute(a, TODAY, written)), to, `${from} → ${to}`);
+      assert.equal(chargeOverrideError(a, written), undefined, `${from} → ${to}`);
+    }
+});
+
+test('两条订阅的路径互为上下游时每笔都算到，结果与账户排列顺序无关', () => {
+  const x = wallet('X', { balance: 0, balanceAsOf: '2026-04-01' });
+  const y = store('Y', { balance: 5, balanceAsOf: '2026-04-01', defaultFundingId: 'X' });
+  const subs = [sub({ methodId: 'X', fundingMethodId: 'Y' }), sub({ id: 's2', price: 3, start: '2026-01-20', methodId: 'Y', fundingMethodId: 'X' })];
+  const seen = [
+    [x, y],
+    [y, x],
+  ].map((methods) => {
+    const r = runwaysFor(ledger(methods, subs), TODAY);
+    return ['X', 'Y'].map((id) => [
+      r.get(id)!.shortfall?.date,
+      r
+        .get(id)!
+        .forecast.slice(0, 3)
+        .map((c) => [c.date, c.sub.id, c.amountInMethod]),
+    ]);
+  });
+  assert.deepEqual(seen[0], seen[1]);
+  assert.equal(seen[0][1][0], '2026-04-15');
+});
+
+test('分开记账的缴费在报表里算在真正付钱的卡上：换卡后补缴、一期由两张卡合付', () => {
+  const settle = { settlement: 'separate' as const, settledBefore: '2026-01-15' };
+  const pieces = (s: Subscription, methods: PaymentMethod[]) =>
+    spendPiecesBetween(ledger(methods, [s]), '2026-01-01', '2026-03-31', TODAY).map((p) => [
+      hops({ methodId: p.methodId, viaMethodId: p.viaMethodId, fundingMethodId: p.fundingMethodId }),
+      p.amount,
+    ]);
+  const bill = ['2026-01-15'];
+  const once = { price: 20, cycle: { unit: 'year' as const, every: 1 } };
+
+  const late = changePaymentRoute(sub({ ...once, ...settle }), '2026-02-01', { methodId: 'B' }, TODAY);
+  const paidLate = savePayment(late, TODAY, { date: '2026-02-10', amount: 20, periods: bill });
+  assert.deepEqual(pieces(paidLate, [card('A'), card('B')]), [['B', 20]]);
+
+  const pays: Payment[] = [
+    { date: '2026-01-15', amount: 8, methodId: 'S', fundingMethodId: 'B', periods: bill },
+    { date: '2026-01-20', amount: 12, methodId: 'S', fundingMethodId: 'C', periods: bill },
+  ];
+  const shared = pays.reduce((s, p) => savePayment(s, TODAY, p), sub({ ...once, ...settle, methodId: 'S', fundingMethodId: 'A' }));
+  assert.deepEqual(pieces(shared, [store('S'), card('A'), card('B'), card('C')]).sort(), [
+    ['S>B', 8],
+    ['S>C', 12],
+  ]);
+  assert.equal(
+    cashChargesBetween(shared, '2026-01-01', '2026-03-31', TODAY).reduce((a, c) => a + c.amount, 0),
+    20,
+  );
+});
+
 test('批量换绑只换用到这张卡的安排，已经约好以后改用别的卡不受影响', () => {
   const next = switchPlan(sub(), '2026-05-15', { price: 25, currency: 'USD', cycle: { unit: 'month', every: 1 }, methodId: 'A' });
   const planned = changePaymentRoute(next, '2026-06-15', { methodId: 'C' }, TODAY);
@@ -118,6 +236,34 @@ test('批量换绑只换用到这张卡的安排，已经约好以后改用别�
   assert.deepEqual(rerouteSubs([sub({ methodId: 'C' })], new Set(['s1']), TODAY, swap), []);
 });
 
+test('删卡后单笔付款仍归原来那条路，不会落到阶段平时的卡上', async () => {
+  const methods = [store('S'), wallet('W'), card('A'), card('B')];
+  const paid = (pay: Partial<Payment>, base: Partial<Subscription> = {}) =>
+    savePayment(sub({ methodId: 'S', fundingMethodId: 'A', ...base }), TODAY, { date: '2026-03-15', amount: 20, ...pay }, { date: '2026-03-15', index: 0 });
+  const after = async (s: Subscription, id: string, into: string) => {
+    const db = memory(methods, [s]);
+    await db.call('update_payment_method', { action: 'delete', method: id, migrate_to: into });
+    const x = db.sub();
+    return hops(
+      resolveChargeRoute(
+        x,
+        '2026-03-15',
+        x.payments!.find((p) => p.date === '2026-03-15')!,
+      ),
+    );
+  };
+  assert.equal(await after(paid({ methodId: 'S', fundingMethodId: 'B' }), 'B', 'S'), 'S');
+  assert.equal(await after(paid({ fundingMethodId: 'B' }), 'B', 'S'), 'S');
+  // 迁移后与阶段只差一个中间钱包，也不能把钱包补回来
+  assert.equal(await after(paid({ methodId: 'S', fundingMethodId: 'B' }, { viaMethodId: 'W' }), 'B', 'A'), 'S>A');
+  // 拆分合并成一个来源后就是入口自己付的
+  const split = [
+    { methodId: 'S', amount: 5 },
+    { methodId: 'B', amount: 15 },
+  ];
+  assert.equal(await after(paid({ funding: split }), 'B', 'S'), 'S');
+});
+
 test('换套餐时写明不要资金来源或中间钱包，新套餐就没有；没写的照旧沿用', async () => {
   const methods = [store('S'), wallet('W'), card('A')];
   const plan = { price: 30, currency: 'USD', cycle: { unit: 'month', every: 1 } };
@@ -129,4 +275,16 @@ test('换套餐时写明不要资金来源或中间钱包，新套餐就没有�
   assert.equal(await last({}), 'S>W>A');
   assert.equal(await last({ funding_method: null }), 'S');
   assert.equal(await last({ via_method: null }), 'S>A');
+});
+
+test('今天校准成 0 的账户，提示转去这条订阅自己的下一张卡，不是账户平时的那张', () => {
+  const day = '2026-04-15';
+  const methods = [store('S', { balance: 0, balanceAsOf: day, defaultFundingId: 'B' }), card('A'), card('B')];
+  const health = (s: Subscription) => {
+    const st = { ...ledger(methods, [s]), fx: { base: 'USD', date: day, rates: { USD: 1 } } };
+    return routeBalanceHealth(runwaysFor(st, day), routeHops(paymentRouteAt(s, day)), 's1', nextCharge(s, day), 20, day)?.status;
+  };
+  assert.deepEqual(health(sub({ methodId: 'S', fundingMethodId: 'A' })), { kind: 'spills', fallbackId: 'A' });
+  // 只用商城余额付的订阅没有下一张卡，不编一张出来
+  assert.notEqual(health(sub({ methodId: 'S' }))?.kind, 'spills');
 });

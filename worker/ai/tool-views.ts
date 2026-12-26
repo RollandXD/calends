@@ -362,6 +362,9 @@ export function chargeRow(st: AppState, c: Charge, out?: string) {
           funding: c.funding.map((f) => ({
             method: st.methods.find((m) => m.id === f.methodId)?.name ?? null,
             method_id: f.methodId,
+            ...(f.fundingMethodId
+              ? { funding_method: st.methods.find((m) => m.id === f.fundingMethodId)?.name ?? null, funding_method_id: f.fundingMethodId }
+              : {}),
             amount: round(f.amount),
           })),
         }

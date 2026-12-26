@@ -3,19 +3,35 @@ import { CURRENCY_CODE, newShapeError } from './billing.ts';
 // Ledger references and non-secret settings. Pure functions; no storage or platform APIs.
 import { categoryList, cleanCategories, renameInSubs, type Category } from './categories.ts';
 import { mergePeople, refsFor, syncPerson } from './people.ts';
-import { channelsOf, DEFAULT_SETTINGS, type AppState, type Payment, type PaymentMethod, type Person, type Settings, type Subscription } from './types.ts';
+import {
+  channelsOf,
+  DEFAULT_SETTINGS,
+  type AppState,
+  type Payment,
+  type PaymentMethod,
+  type Person,
+  type Phase,
+  type Settings,
+  type Subscription,
+} from './types.ts';
 import { PREF_KEYS, mergePrefs } from './prefs.ts';
 import { isLocale, t } from './i18n.ts';
 import { clearable, objectSchema, textSchema, daySchema, nullable } from './tool-schema.ts';
 import {
   canHaveDefaultFunding,
   channelsDefaultingTo,
+  chargeOverride,
+  chargeOverrideError,
   compactRouteHistory,
   defaultFundingError,
   layerError,
   normalizeRoute,
   parentIdError,
+  paymentRouteAt,
+  resolveChargeRoute,
+  sameRoute,
   subPocketsOf,
+  type PaymentRoute,
 } from './payment-chain.ts';
 import { PUBLIC_TITLE_MAX, validPublicAvatar, validPublicPage } from './public-layout.ts';
 
@@ -118,6 +134,8 @@ const payMethodIds = (x: Payment) =>
   [x.methodId, x.viaMethodId, x.fundingMethodId, ...(x.funding ?? []).map((f) => f?.methodId)].filter((m): m is string => !!m);
 const usesMethod = (x: Payment, id: string) => payMethodIds(x).includes(id);
 
+type RoutedSpan = Pick<Phase, 'start' | 'methodId' | 'viaMethodId' | 'fundingMethodId' | 'paymentHistory'>;
+
 export function methodReferences(st: AppState, id: string) {
   return [
     ...st.subscriptions.flatMap((s) => [
@@ -193,30 +211,40 @@ export function deleteMethodData(st: AppState, id: string, into?: string | null)
     }
     return [...merged].map(([methodId, amount]) => ({ methodId, amount: Math.round(amount * 100) / 100 }));
   };
-  const move = (pays: Payment[] | undefined, phaseFallbackMethod: string | undefined) =>
-    pays?.map((x) => {
-      // 来源写成入口自身的一笔（由入口自己出钱）：两个字段一起迁移，不能被当成重复清掉
-      const own = !!x.methodId && x.fundingMethodId === x.methodId;
-      const moved = x.methodId === id ? target : x.methodId;
-      const mapped = own ? { methodId: moved, viaMethodId: undefined, fundingMethodId: moved } : remapRoute(x, phaseFallbackMethod);
-      let next: Payment =
-        x.methodId === id ||
-        x.viaMethodId === id ||
-        x.fundingMethodId === id ||
-        mapped.viaMethodId !== x.viaMethodId ||
-        mapped.fundingMethodId !== x.fundingMethodId
-          ? { ...x, methodId: mapped.methodId, viaMethodId: mapped.viaMethodId, fundingMethodId: mapped.fundingMethodId }
-          : x;
-      if (x.funding?.some((f) => f.methodId === id)) {
-        if (!target) return { ...next, funding: undefined };
+  const to = (m: string | undefined) => (m === id ? target : m);
+  /** 单笔付款：before、after 是它所在阶段迁移前后的样子。迁移后读回来的路径必须是原来那条换掉这张卡，不能落到阶段的默认来源上 */
+  const move = (pays: Payment[] | undefined, before: RoutedSpan, after: RoutedSpan) =>
+    pays?.map((x): Payment => {
+      const base = paymentRouteAt(after, x.date);
+      const write = (route: PaymentRoute): Payment => ({
+        ...x,
+        funding: undefined,
+        methodId: undefined,
+        viaMethodId: undefined,
+        fundingMethodId: undefined,
+        ...chargeOverride(base, route),
+      });
+      if (x.funding?.length) {
+        if (!x.funding.some((f) => f.methodId === id)) return x;
+        if (!target) return { ...x, funding: undefined };
         const funding = moveFunding(x.funding, target);
         // 合并后只剩一个来源：不再算拆分，记成这一笔单独的支付方式
-        next =
-          funding.length > 1
-            ? { ...next, funding }
-            : { ...next, funding: undefined, methodId: funding[0].methodId, viaMethodId: undefined, fundingMethodId: undefined };
+        return funding.length > 1 ? { ...x, funding } : write({ methodId: funding[0].methodId });
       }
-      return next;
+      if (!x.methodId && !x.viaMethodId && !x.fundingMethodId) return x;
+      const moved: Payment = { ...x, methodId: to(x.methodId), viaMethodId: to(x.viaMethodId), fundingMethodId: to(x.fundingMethodId) };
+      // 入口被清空：这一笔跟回所在阶段，只留下仍然成立的下游
+      if (x.methodId && !moved.methodId) {
+        const rest = remapRoute(x, base.methodId);
+        return { ...moved, viaMethodId: rest.viaMethodId, fundingMethodId: rest.fundingMethodId };
+      }
+      const was = resolveChargeRoute(before, x.date, x);
+      const want = normalizeRoute({ methodId: to(was.methodId), viaMethodId: to(was.viaMethodId), fundingMethodId: to(was.fundingMethodId) });
+      if (!usesMethod(x, id) && sameRoute(resolveChargeRoute(after, x.date, x), want)) return x;
+      // 原来就写明由入口自己付的保留原样；其余写成最少的字段，不添多余的自指
+      const own = !!x.methodId && x.fundingMethodId === x.methodId;
+      const plain = own || (moved.fundingMethodId !== (moved.methodId ?? base.methodId) && !chargeOverrideError(base, moved));
+      return plain && sameRoute(resolveChargeRoute(after, x.date, moved), want) ? moved : write(want);
     });
   const subscriptions = st.subscriptions
     .filter(
@@ -229,26 +257,11 @@ export function deleteMethodData(st: AppState, id: string, into?: string | null)
         s.phases?.some((p) => p.methodId === id || p.viaMethodId === id || p.fundingMethodId === id || usesHistory(p.paymentHistory) || uses(p.payments)),
     )
     .map((s) => {
-      const mapped = remapRoute(s);
-      return {
-        ...s,
-        methodId: mapped.methodId,
-        viaMethodId: mapped.viaMethodId,
-        fundingMethodId: mapped.fundingMethodId,
-        paymentHistory: moveHistory(s.paymentHistory),
-        payments: move(s.payments, mapped.methodId),
-        phases: s.phases?.map((p) => {
-          const pm = remapRoute(p);
-          return {
-            ...p,
-            methodId: pm.methodId,
-            viaMethodId: pm.viaMethodId,
-            fundingMethodId: pm.fundingMethodId,
-            paymentHistory: moveHistory(p.paymentHistory),
-            payments: move(p.payments, pm.methodId),
-          };
-        }),
+      const span = <T extends RoutedSpan & Pick<Subscription, 'payments'>>(x: T): T => {
+        const moved = { ...x, ...remapRoute(x), paymentHistory: moveHistory(x.paymentHistory) };
+        return { ...moved, payments: move(x.payments, x, moved) };
       };
+      return { ...span(s), phases: s.phases?.map(span) };
     });
   // 默认资金卡指向此卡的通道/子池，以及归属此母钱包的子资金池：统一迁移或清空，不留悬空引用
   const surviving = st.methods.filter((m) => m.id !== id);

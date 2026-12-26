@@ -23,7 +23,7 @@ import { settlementCurrencyOf, toBaseOrNaN } from '../../../shared/fx.ts';
 import { t } from '../../../shared/i18n.ts';
 import { meterRows, periodReading, periodReadingCount, setPeriodValues, usageWithin } from '../../../shared/meters.ts';
 import { deletePayment, earlyRenewalEffect, multiPrepayStart, savePayment, setPhaseMethod } from '../../../shared/phases.ts';
-import { paymentRouteAt, pickEntry, resolveChargeRoute, sameRoute } from '../../../shared/payment-chain.ts';
+import { chargeOverride, paymentRouteAt, pickEntry, resolveChargeRoute, sameRoute, type PaymentRoute } from '../../../shared/payment-chain.ts';
 import type { Meter, Payment, Subscription } from '../../../shared/types.ts';
 import { DatePicker } from '../components/DatePicker.tsx';
 import { CurrencySelect, CurrencyTag, Picker } from '../components/Picker.tsx';
@@ -205,9 +205,9 @@ export function PaymentSheet({
     const n = Number(amount);
     if (!amountValid) return;
     const matchesPhaseRoute = sameRoute(route, phaseRoute);
-    // 入口没变、这一笔改由入口自己出钱：把来源写成入口自身，缺省会沿用这一段的来源
-    const ownFunding = route.fundingMethodId ?? (route.methodId === phaseRoute.methodId ? route.methodId : undefined);
     const keepOneOverride = !split && changed && scope === 'one' && !matchesPhaseRoute;
+    // 只换这一笔：存成读回来仍是这条的写法，去掉中间钱包、改由入口自己出钱都不会又沿用这一段的
+    const override: PaymentRoute = split ? {} : !changed ? (existingPay ?? {}) : keepOneOverride ? chargeOverride(phaseRoute, route) : {};
     const pay: Payment = {
       date,
       amount: sign * n,
@@ -216,9 +216,9 @@ export function PaymentSheet({
       // 卡上实扣一行只在扣款、退款且不拆分来源时显示；隐藏时原样保留已记的值，不写入看不见的输入
       settled: !showCard ? existingPay?.settled : settled !== '' && Number(settled) >= 0 ? { amount: sign * Number(settled), currency: settledCcy } : undefined,
       note: note.trim() || undefined,
-      methodId: split ? undefined : changed ? (keepOneOverride ? route.methodId : undefined) : existingPay?.methodId,
-      viaMethodId: split ? undefined : changed ? (keepOneOverride ? route.viaMethodId : undefined) : existingPay?.viaMethodId,
-      fundingMethodId: split ? undefined : changed ? (keepOneOverride ? ownFunding : undefined) : existingPay?.fundingMethodId,
+      methodId: override.methodId,
+      viaMethodId: override.viaMethodId,
+      fundingMethodId: override.fundingMethodId,
       // 只剩一个来源没填金额时，它补上差额；其余校验（来源不同、合计相等）由 savePayment 统一做
       // 没选来源也没填金额的空行直接忽略
       ...(separate ? { periods: picked ?? (track ? keys : undefined) } : {}),

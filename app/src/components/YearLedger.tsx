@@ -190,7 +190,7 @@ export const chargeMethodIds = (cs: Charge[]) => [...new Set(cs.flatMap((c) => c
 export function chargeRoutes(cs: Charge[]): PaymentRoute[] {
   const routes = cs.flatMap((c): PaymentRoute[] =>
     c.funding?.length
-      ? c.funding.map((f) => ({ methodId: f.methodId }))
+      ? c.funding.map(({ amount: _, ...route }) => route)
       : [{ methodId: chargeMethodId(c), viaMethodId: chargeViaMethodId(c), fundingMethodId: chargeFundingMethodId(c) }],
   );
   return [...new Map(routes.map((r) => [routeKey(r), r])).values()];
@@ -206,10 +206,8 @@ export function ChargeMethods({ c, state }: { c: Charge; state: AppState }) {
         funding={state.methods.find((m) => m.id === chargeFundingMethodId(c))}
       />
     );
-  const title = c.funding
-    .map((f) => `${state.methods.find((m) => m.id === f.methodId)?.name ?? t('ui.method.none')} ${money(Math.abs(f.amount), c.currency)}`)
-    .join('\n');
+  const title = c.funding.map((f) => `${routeLabel(state.methods, f) || t('ui.method.none')} ${money(Math.abs(f.amount), c.currency)}`).join('\n');
   // 金额最大的来源排在最后，露出完整的名字
-  const ids = [...c.funding].sort((a, b) => Math.abs(a.amount) - Math.abs(b.amount)).map((f) => f.methodId);
+  const ids = [...c.funding].sort((a, b) => Math.abs(a.amount) - Math.abs(b.amount)).map((f) => f.fundingMethodId ?? f.methodId);
   return <YearMethods ids={ids} state={state} title={`${t('editor.payment.split')}\n${title}`} />;
 }

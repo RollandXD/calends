@@ -51,7 +51,7 @@ import { prepareSubWrite } from '../../shared/sub-write.ts';
 import { validateCurrency, deleteSubscriptionSettings } from '../../shared/ledger-edit.ts';
 import { buildLinkedSubRecord, resolveResaleOwner } from '../../shared/perks.ts';
 import { hasMethodHistory } from '../../shared/payment-methods.ts';
-import { isChannelMethod, paymentRouteAt } from '../../shared/payment-chain.ts';
+import { chargeOverride, isChannelMethod, paymentRouteAt, resolveChargeRoute } from '../../shared/payment-chain.ts';
 import { bundleView, hasAnyBundleLink, validBundleParent } from '../../shared/bundle.ts';
 import { netCostOut } from './tool-views.ts';
 import { cleanTransfers } from '../../shared/transfers.ts';
@@ -1408,6 +1408,20 @@ export const record_payment: Tool = {
       ...(a.funding != null ? { methodId: undefined, viaMethodId: undefined, fundingMethodId: undefined } : {}),
       ...(a.periods !== undefined ? { periods: a.periods === null ? undefined : (a.periods as unknown[]).map((x, i) => date(x, `periods[${i}]`)) } : {}),
     };
+    // 明确给了 null 是「这一笔不经过中间钱包 / 由入口自己出钱」，只留空键读回来又会沿用所在阶段的
+    const noFunding = a.funding_method === null && a.via_method == null;
+    if (targetPhase && a.method !== null && a.funding == null && (a.via_method === null || noFunding)) {
+      const old = replace ? paymentsOn(s, today, replace.date, phase, st.subscriptions)[replace.index] : undefined;
+      const base = paymentRouteAt(targetPhase, d);
+      const kept = 'methodId' in pay ? pay : { ...old, ...pay, methodId: old?.methodId };
+      const now = resolveChargeRoute(targetPhase, d, kept);
+      if (!('funding' in pay ? pay.funding : old?.funding)?.length)
+        Object.assign(
+          pay,
+          { methodId: undefined, viaMethodId: undefined, fundingMethodId: undefined },
+          chargeOverride(base, { methodId: now.methodId, fundingMethodId: noFunding ? undefined : now.fundingMethodId }),
+        );
+    }
     return {
       ...(await commit(ctx, st, today, savePayment(s, today, pay, replace, phase, st.subscriptions), a.dry_run, ['payment'])),
       payment: { ...pay, currency: pay.currency ?? targetPhase?.currency },
