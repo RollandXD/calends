@@ -233,5 +233,10 @@
     "direct": "Ditagih langsung",
     "none": "Belum ada langganan yang ditagih dari sini",
     "more": "{count} lagi"
+  },
+  "view": {
+    "one": "Satu kartu",
+    "all": "Ringkasan",
+    "idle": "Belum dipakai langganan"
   }
 }

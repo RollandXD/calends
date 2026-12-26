@@ -5,6 +5,7 @@ import {
   pathUses,
   stackCrowded,
   stackLayout,
+  stackMap,
   stackOrder,
   stackOrigin,
   stackPaths,
@@ -70,6 +71,21 @@ test('选中钱包里的一项余额：只看从它出的钱', () => {
     paths.filter((p) => pathUses(p, 'cash')).map((p) => p.key),
     ['phone', 'music'],
   );
+});
+
+test('总览：每条订阅只在出钱的那张卡下面出现一次，直接扣的在前、途经别处的分段，没用上的单列', () => {
+  const { lanes, idle } = stackMap(methods, paths);
+  assert.deepEqual(
+    lanes.map((l) => [l.id, ...l.chains.map((c) => [c.via.join('>'), ...c.keys])]),
+    [
+      ['visa', ['', 'gpt'], ['us', 'claude']],
+      ['cmb', ['wx', 'jd'], ['wx>cn', 'notes']],
+      ['wx', ['', 'phone'], ['cn', 'music']],
+    ],
+  );
+  assert.deepEqual(lanes.flatMap((l) => l.keys).sort(), paths.map((p) => p.key).sort());
+  assert.deepEqual(idle, ['boc', 'ali']);
+  assert.deepEqual(stackMap(methods, []), { lanes: [], idle: stackOrder(methods).map((x) => x.id) });
 });
 
 test('来源按每月金额从大到小，算不出金额的不影响结果，删掉的账户不占位置', () => {

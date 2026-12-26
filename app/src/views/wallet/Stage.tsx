@@ -26,7 +26,7 @@ import { CardFace, faceClass } from '../../components/PayCardFace.tsx';
 import { StackHead } from '../../components/StackHead.tsx';
 import { KIND_BG } from '../../derive.ts';
 import { accountFace, cardHint, monthlyOf, NEED_DAYS, shortSoon, type StackEntry, type StackLedger } from './stack-data.ts';
-import { offsetWithin, playTray, StackMotion, WheelSteps, type StackTarget } from './stack-motion.ts';
+import { calm, markLit, offsetWithin, playTray, StackMotion, WheelSteps, type CardFlight, type CardSpots, type StackTarget } from './stack-motion.ts';
 import { StackRow } from './StackRow.tsx';
 
 /** 光照亮哪一条：一条订阅、一个账户，或钱包里的一项余额 */
@@ -37,7 +37,6 @@ const COMPACT_ROWS = 5;
 /** 横着拖这么远换一张 */
 const DRAG_STEP = 120;
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flatten = (n: StackNode): StackNode[] => n.kids.flatMap((k) => [k, ...flatten(k)]);
 
 /** 光泽跟着鼠标走，卡片朝鼠标方向轻微倾斜（最多 4°），像拿在手里转一下 */
@@ -77,6 +76,7 @@ export function Stage({
   onTopup,
   compact,
   exporting,
+  flight,
 }: {
   state: AppState;
   today: string;
@@ -98,6 +98,8 @@ export function Stage({
   compact?: boolean;
   /** 复制成图片时直接摆好，不带操作 */
   exporting?: boolean;
+  /** 从总览收回来时，从各张卡刚才的位置飞过来 */
+  flight?: CardFlight;
 }) {
   const base = state.settings.baseCurrency;
   const [host, W] = useWidth();
@@ -137,7 +139,7 @@ export function Stage({
   useLayoutEffect(() => {
     const el = host.current;
     if (!el || !layout) return;
-    const place = (jump: boolean) => {
+    const place = (jump: boolean, from?: CardSpots) => {
       const targets = new Map<string, StackTarget>();
       for (const b of layout.boxes.values()) {
         const shown = !b.hidden;
@@ -159,12 +161,28 @@ export function Stage({
       el.querySelectorAll<HTMLElement>('[data-slot]').forEach((slot) => {
         targets.set(slot.dataset.slot!, { ...offsetWithin(slot, el), o: 1, wait: 90, follow: 0 });
       });
+      if (from) {
+        const at = el.getBoundingClientRect();
+        for (const [id, to] of targets) {
+          const r = from.get(id);
+          // 只借位置，大小直接用新站位的，飞的途中文字不会挤在一起
+          const spot = r ? { x: r.left - at.left + (r.width - to.w) / 2, y: r.top - at.top } : { o: 0 };
+          targets.set(id, { ...to, ...spot, side: undefined });
+        }
+      }
       motion.place(el, targets, jump);
     };
     const was = drawn.current;
     const first = was.selected === undefined || was.width !== W;
     const changed = was.selected !== selected;
-    place(first || exporting || calm());
+    const from = was.selected === undefined ? flight?.take() : undefined;
+    if (from) {
+      // 在总览里往下翻过时先回到舞台，再从卡刚才的位置飞过来
+      if (el.getBoundingClientRect().top < 0) el.closest('.wk')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      place(true, from);
+      place(false);
+      playTray(el, 0);
+    } else place(first || exporting || calm());
     if (changed && !first && !exporting && !calm()) playTray(el, was.tray);
     const tray = el.querySelector<HTMLElement>('.wk-tray')!;
     drawn.current = { selected, width: W, tray: tray.offsetHeight };
@@ -179,7 +197,7 @@ export function Stage({
     });
     ro.observe(el.querySelector('.wk-groups')!);
     return () => ro.disconnect();
-  }, [host, layout, motion, selected, W, compact, exporting, state]);
+  }, [host, layout, motion, selected, W, compact, exporting, flight, state]);
   useEffect(() => () => motion.stop(), [motion]);
 
   /* ---------- 指着一处，亮出整条链路 ---------- */
@@ -191,13 +209,7 @@ export function Stage({
           'row' in focus ? p.key === focus.row : pathUses(p, selected) && ('pocket' in focus ? stackOrigin(p) === focus.pocket : pathUses(p, focus.acct)),
         )
       : [];
-    const keys = new Set(on.map((p) => p.key));
-    const ids = new Set(on.flatMap((p) => p.hops.flatMap((h) => [h.id, h.pocket])));
-    const origins = new Set(on.map(stackOrigin));
-    el.toggleAttribute('data-lit', keys.size > 0);
-    el.querySelectorAll<HTMLElement>('[data-row]').forEach((x) => x.toggleAttribute('data-hit', keys.has(x.dataset.row!)));
-    el.querySelectorAll<HTMLElement>('[data-acct]').forEach((x) => x.toggleAttribute('data-hit', ids.has(x.dataset.acct!)));
-    el.querySelectorAll<HTMLElement>('[data-pocket]').forEach((x) => x.toggleAttribute('data-hit', origins.has(x.dataset.pocket!)));
+    markLit(el, on);
   };
   const focusAt = (target: EventTarget): Focus | null => {
     const find = (sel: string) => (target as Element).closest<HTMLElement>(sel);
@@ -579,7 +591,7 @@ export function Stage({
   );
 }
 
-const surface = (m: PaymentMethod) => ({ '--card-bg': m.color || KIND_BG[m.kind] }) as CSSProperties;
+export const surface = (m: PaymentMethod) => ({ '--card-bg': m.color || KIND_BG[m.kind] }) as CSSProperties;
 
 /** 设了余额的账户主数字是余额，右下是每月扣多少、还能扣几期；没有余额的主数字是每月支出 */
 function Face({ m, face, r, today }: { m: PaymentMethod; face: ReturnType<typeof accountFace>; r?: Runway; today: string }) {

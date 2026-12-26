@@ -266,5 +266,10 @@
     "direct": "Doğrudan ödeme",
     "none": "Henüz buradan ödenen abonelik yok",
     "more": "{count} tane daha"
+  },
+  "view": {
+    "one": "Tek kart",
+    "all": "Genel bakış",
+    "idle": "Hiçbir abonelik kullanmıyor"
   }
 }

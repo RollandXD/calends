@@ -233,5 +233,10 @@
     "direct": "Thu trực tiếp",
     "none": "Chưa có gói nào thu tiền từ đây",
     "more": "Thêm {count} gói"
+  },
+  "view": {
+    "one": "Một thẻ",
+    "all": "Tổng quan",
+    "idle": "Chưa có gói nào dùng"
   }
 }

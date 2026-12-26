@@ -34,6 +34,17 @@ function Facts({ e, today }: { e: StackEntry; today: string }) {
   );
 }
 
+/** 一期多少钱；不是按月付的写明周期，免得和旁边的每月金额混在一起读 */
+export function EntryPrice({ e, today }: { e: StackEntry; today: string }) {
+  const { cycle, currency } = e.view;
+  return (
+    <span className="wk-price">
+      {money(currentPrice(e.view, today), currency)}
+      {!(cycle.unit === 'month' && cycle.every === 1) && <small>/{perLabel(e.view).trim()}</small>}
+    </span>
+  );
+}
+
 /** 小票上的一条订阅：点开看详情；各条的下一笔不是同一处付时，写明这一条由谁付 */
 export function StackRow({
   e,
@@ -49,7 +60,6 @@ export function StackRow({
   onOpen: (s: Subscription) => void;
   onChange?: (s: Subscription) => void;
 }) {
-  const { cycle, currency } = e.view;
   return (
     <div className="wk-row" data-row={e.key}>
       <button type="button" className="wk-row-main" data-snapshot-keep onClick={() => onOpen(e.sub)}>
@@ -66,11 +76,7 @@ export function StackRow({
             )}
           </small>
         </span>
-        <span className="wk-price">
-          {money(currentPrice(e.view, today), currency)}
-          {/* 不是按月付的写明周期，免得和旁边的每月金额混在一起读 */}
-          {!(cycle.unit === 'month' && cycle.every === 1) && <small>/{perLabel(e.view).trim()}</small>}
-        </span>
+        <EntryPrice e={e} today={today} />
       </button>
       {onChange && (
         <IconButton

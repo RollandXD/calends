@@ -267,5 +267,10 @@
     "direct": "Cobro directo",
     "none": "Aún no hay suscripciones que se cobren aquí",
     "more": "{count} más"
+  },
+  "view": {
+    "one": "Una tarjeta",
+    "all": "Resumen",
+    "idle": "Sin suscripciones"
   }
 }

@@ -145,6 +145,38 @@ export function stackSpending(methods: readonly Account[], paths: readonly Stack
 /** 站位的先后：资金账户、支付钱包、商城账户，层内按用户排的顺序 */
 export const stackOrder = <T extends Account>(methods: readonly T[]): T[] => accountLayers(methods).flatMap((g) => g.accounts);
 
+/** 总览里的一组：一个出钱的账户和它付的全部订阅 */
+export interface StackLane {
+  id: string;
+  keys: string[];
+  /** 按途经的账户分段，从出钱的一头往商家数；直接扣的 via 为空，排在最前 */
+  chains: { via: string[]; keys: string[] }[];
+}
+
+/**
+ * 总览：每个出钱的账户一组。每条订阅只在一处出现；途经的账户（同一个钱包刷不同的卡）可以在几组里都有。
+ * 没有订阅经过的账户列在 idle。
+ */
+export function stackMap(methods: readonly Account[], paths: readonly StackPath[]): { lanes: StackLane[]; idle: string[] } {
+  const lanes = new Map<string, StackLane>();
+  const used = new Set<string>();
+  for (const p of paths) {
+    const [first, ...rest] = p.hops.map((h) => h.id);
+    const lane = lanes.get(first) ?? { id: first, keys: [], chains: [] };
+    lanes.set(first, lane);
+    lane.keys.push(p.key);
+    const same = lane.chains.find((c) => c.via.join('\n') === rest.join('\n'));
+    if (same) same.keys.push(p.key);
+    else lane.chains.push({ via: rest, keys: [p.key] });
+    for (const h of p.hops) used.add(h.id);
+  }
+  const value = valuesOf(paths);
+  const sum = (keys: readonly string[]) => keys.reduce((s, k) => s + (Number.isFinite(value.get(k)) ? value.get(k)! : 0), 0);
+  for (const l of lanes.values()) l.chains.sort((a, b) => Number(a.via.length > 0) - Number(b.via.length > 0) || sum(b.keys) - sum(a.keys));
+  const order = stackOrder(methods).map((m) => m.id);
+  return { lanes: order.flatMap((id) => lanes.get(id) ?? []), idle: order.filter((id) => !used.has(id)) };
+}
+
 /* ---------- 几何 ---------- */
 
 export interface StackBox {

@@ -266,5 +266,10 @@
     "direct": "Direkt abgebucht",
     "none": "Noch keine Abos werden hier abgebucht",
     "more": "{count} weitere"
+  },
+  "view": {
+    "one": "Eine Karte",
+    "all": "Übersicht",
+    "idle": "Von keinem Abo genutzt"
   }
 }

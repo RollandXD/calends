@@ -10,14 +10,22 @@ import { stackOrder, stackOrigin } from '../../../../shared/wallet-stack.ts';
 import { CopyImageButton } from '../../components/CopyImageButton.tsx';
 import { FxAmount } from '../../components/FxAmount.tsx';
 import { Icon } from '../../components/icons.tsx';
+import { Seg } from '../../components/inputs.tsx';
 import { CircleAlert } from '../../components/ui-icons.tsx';
 import { IconButton } from '../../components/ui.tsx';
+import { usePref } from '../../prefs.ts';
 import { useSnapshotRender } from '../../snapshot-render.tsx';
 import { snapshotCard } from '../../snapshot.ts';
 import { NEED_DAYS, shortSoon, type StackLedger } from './stack-data.ts';
+import { CardFlight } from './stack-motion.ts';
 import { Stage } from './Stage.tsx';
+import { WalletMap } from './WalletMap.tsx';
 
 const EXPORT_WIDTH = 1200;
+
+/** 单张：一张卡和它的上下游；总览：全部订阅和卡 */
+type View = 'one' | 'all';
+const isView = (v: string): v is View => v === 'one' || v === 'all';
 
 /** 上次看的是哪张卡：切到别的页面再回来还停在那里 */
 let lastSelected: string | undefined;
@@ -49,7 +57,7 @@ interface Props {
   onSort?: () => void;
 }
 
-/** 钱包页的主体：每月总数、快不够的余额，下面是选中的账户和它的上下游 */
+/** 钱包页的主体：每月总数、快不够的余额，下面是选中的账户和它的上下游，或全部订阅和卡的总览 */
 export function WalletStack(props: Props) {
   const { state, ledger } = props;
   const order = useMemo(() => stackOrder(state.methods), [state.methods]);
@@ -60,15 +68,27 @@ export function WalletStack(props: Props) {
     lastSelected = id;
     setPicked(id);
   };
+  const [saved, setView] = usePref<View>('wallet-view', 'one', isView);
+  // 只有一个账户时总览和单张是一回事
+  const view = order.length > 1 ? saved : 'one';
   const card = useRef<HTMLDivElement>(null);
-  useSnapshotRender(card, () => <Board {...props} order={order} selected={selected} onSelect={select} exporting />);
+  const [flight] = useState(() => new CardFlight());
+  const show = (next: View) => {
+    if (card.current) flight.leave(card.current);
+    setView(next);
+  };
+  const board = { ...props, order, selected, view };
+  useSnapshotRender(card, () => <Board {...board} onSelect={select} exporting />);
   return (
     <div className="wk copy-card" data-copy-card ref={card}>
       <Board
-        {...props}
-        order={order}
-        selected={selected}
-        onSelect={select}
+        {...board}
+        flight={flight}
+        onView={show}
+        onSelect={(id) => {
+          select(id);
+          if (view === 'all') show('one');
+        }}
         tools={<CopyImageButton hover render={() => snapshotCard(card.current!, EXPORT_WIDTH)} />}
       />
     </div>
@@ -83,6 +103,9 @@ function Board({
   runways,
   order,
   selected,
+  view,
+  flight,
+  onView,
   onSelect,
   onOpenMethod,
   onOpenSub,
@@ -92,7 +115,16 @@ function Board({
   onSort,
   tools,
   exporting,
-}: Props & { order: PaymentMethod[]; selected: string; onSelect: (id: string) => void; tools?: React.ReactNode; exporting?: boolean }) {
+}: Props & {
+  order: PaymentMethod[];
+  selected: string;
+  view: View;
+  flight?: CardFlight;
+  onView?: (v: View) => void;
+  onSelect: (id: string) => void;
+  tools?: React.ReactNode;
+  exporting?: boolean;
+}) {
   const payers = new Set(ledger.paths.map(stackOrigin)).size;
   const subs = new Set([...ledger.entries.values()].map((e) => e.sub.id)).size;
   const alerts = [...runways.values()].filter((r) => shortSoon(r, today)).sort((a, b) => a.shortfall!.date.localeCompare(b.shortfall!.date));
@@ -133,6 +165,17 @@ function Board({
           <span className="wk-date">{cnDateFull(today)}</span>
         ) : (
           <span className="copy-tools">
+            {onView && order.length > 1 && (
+              <Seg<View>
+                small
+                value={view}
+                onChange={onView}
+                options={[
+                  ['one', t('wallet.view.one')],
+                  ['all', t('wallet.view.all')],
+                ]}
+              />
+            )}
             {onSort && order.length > 1 && (
               <IconButton onClick={onSort} title={t('wallet.sort')} aria-label={t('wallet.sort')}>
                 <Icon name="updown" />
@@ -142,7 +185,11 @@ function Board({
           </span>
         )}
       </div>
-      <Stage {...{ state, today, ledger, live, runways, selected, onSelect, onOpenMethod, onOpenSub, onChange, onBind, onTopup, exporting }} />
+      {view === 'all' ? (
+        <WalletMap {...{ state, today, ledger, runways, onSelect, onOpenSub, flight }} />
+      ) : (
+        <Stage {...{ state, today, ledger, live, runways, selected, onSelect, onOpenMethod, onOpenSub, onChange, onBind, onTopup, exporting, flight }} />
+      )}
       {exporting && <div className="wk-sign">{t('app.name')}</div>}
     </>
   );

@@ -5,6 +5,7 @@
    位置和大小由 stack-motion.ts 逐帧写在元素上，这里只管每种站位长什么样。 */
 .wk {
   min-width: 0;
+  scroll-margin-top: 80px;
 }
 .wk-bar {
   display: flex;
@@ -661,6 +662,164 @@
   color: var(--label-2);
 }
 
+/* ---------- 总览（WalletMap.tsx） ----------
+   一张出钱的卡一组，按列往下排，高矮不一也不留空洞 */
+.wk-map {
+  margin-top: 14px;
+  padding: 20px 20px 2px;
+  border-radius: 24px;
+  background: var(--card-2);
+  columns: 264px;
+  column-gap: 18px;
+}
+.wk-lane {
+  break-inside: avoid;
+  padding-bottom: 18px;
+}
+.wk-lane,
+.wk-via {
+  transition: opacity var(--duration) var(--ease);
+}
+.wk-map .sk-card {
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+  transform-origin: 0 0;
+  transition: translate var(--duration) var(--ease);
+}
+.wk-map .sk-name > small b {
+  font-weight: 600;
+}
+/* 一条订阅一行；写不下由谁付时才换到第二行 */
+.wk-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 38px;
+  padding: 5px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wk-line-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+}
+.wk-line-name > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-line-name > b {
+  font-weight: 500;
+}
+.wk-line-name > small {
+  color: var(--label-2);
+  white-space: normal;
+}
+/* 途经的账户：一行小标志，按钱走的方向 */
+.wk-via {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 4px 0;
+  padding-top: 6px;
+  color: var(--label-2);
+}
+.wk-chain:first-child > .wk-via {
+  margin-top: 0;
+  padding-top: 0;
+}
+.wk-chain:not(:first-child) > .wk-via {
+  border-top: var(--hairline) solid var(--line);
+}
+.wk-via > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: var(--ctl-h-sm);
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-1);
+  cursor: pointer;
+  transition: opacity var(--duration) var(--ease);
+}
+.wk-via > button:hover {
+  background: var(--hover);
+  color: var(--label);
+}
+.wk-via .mmark {
+  border-radius: 5px;
+}
+.wk-idle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wk-idle > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--label-2);
+}
+.wk-idle > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: var(--ctl-h-lg);
+  padding: 4px 12px 4px 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: opacity var(--duration) var(--ease);
+}
+.dark .wk-idle > button {
+  background: var(--gray-5);
+}
+.wk-idle > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 不相干的一整组一起变淡，卡头不会透出下面的纸 */
+.wk-map[data-lit] :is(.wk-lane, .wk-via):not(:has([data-hit])),
+.wk-map[data-lit] .wk-via:has([data-hit]) > [data-acct]:not([data-hit]) {
+  opacity: 0.32;
+}
+.wk-map[data-lit] .wk-lane:not(:has([data-hit])) .wk-via,
+.wk-map[data-lit] .wk-lane:not(:has([data-hit])) .wk-row {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .wk-map .sk-card:hover {
+    translate: 0 -2px;
+  }
+}
+@container (max-width: 640px) {
+  .wk-map {
+    padding: 12px 10px 0;
+    border-radius: 20px;
+  }
+}
+
 /* 指着一条订阅或一张卡：相关的留着，其余变淡，谁也不挪位置 */
 .wk-acct::after {
   content: '';
@@ -788,11 +947,17 @@
   .wk-row,
   .wk-pocket,
   .wk-full,
-  .wk-mini {
+  .wk-mini,
+  .wk-map .sk-card,
+  .wk-lane,
+  .wk-via,
+  .wk-via > button,
+  .wk-idle > button {
     transition: none;
     animation: none !important;
   }
   .wk-acct:hover,
+  .wk-map .sk-card:hover,
   [data-lit] .wk-acct.source[data-hit],
   .paycard.wk-face.front:is(:hover, :active) {
     translate: none;

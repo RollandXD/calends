@@ -1,4 +1,6 @@
-import { STACK_TUCK } from '../../../../shared/wallet-stack.ts';
+import { STACK_TUCK, stackOrigin, type StackPath } from '../../../../shared/wallet-stack.ts';
+
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 一张卡此刻要去的位置 */
 export interface StackTarget {
@@ -154,6 +156,39 @@ export class WheelSteps {
   }
 }
 
+/** 亮出这几条路径：经过的账户、余额和订阅留着，其余变淡。直接改属性，不重新渲染 */
+export function markLit(host: HTMLElement, on: readonly StackPath[]) {
+  const keys = new Set(on.map((p) => p.key));
+  const ids = new Set(on.flatMap((p) => p.hops.flatMap((h) => [h.id, h.pocket])));
+  const origins = new Set(on.map(stackOrigin));
+  host.toggleAttribute('data-lit', keys.size > 0);
+  host.querySelectorAll<HTMLElement>('[data-row]').forEach((x) => x.toggleAttribute('data-hit', keys.has(x.dataset.row!)));
+  host.querySelectorAll<HTMLElement>('[data-acct]').forEach((x) => x.toggleAttribute('data-hit', ids.has(x.dataset.acct!)));
+  host.querySelectorAll<HTMLElement>('[data-pocket]').forEach((x) => x.toggleAttribute('data-hit', origins.has(x.dataset.pocket!)));
+}
+
+export type CardSpots = ReadonlyMap<string, DOMRect>;
+
+/** 单张和总览互相切换：切走前记下每张卡在屏幕上的位置，新画面从那里接着动；记一次用一次 */
+export class CardFlight {
+  private spots?: CardSpots;
+
+  /** 同一个账户出现几次时取第一处 */
+  leave(host: HTMLElement) {
+    const spots = new Map<string, DOMRect>();
+    host.querySelectorAll<HTMLElement>('[data-acct]').forEach((el) => {
+      if (!spots.has(el.dataset.acct!) && el.style.visibility !== 'hidden') spots.set(el.dataset.acct!, el.getBoundingClientRect());
+    });
+    this.spots = calm() ? undefined : spots;
+  }
+
+  take(): CardSpots | undefined {
+    const { spots } = this;
+    this.spots = undefined;
+    return spots;
+  }
+}
+
 /** 元素相对舞台的位置：不受正在播的位移动画影响 */
 export function offsetWithin(el: HTMLElement, host: HTMLElement) {
   let x = 0;
@@ -169,18 +204,32 @@ export function offsetWithin(el: HTMLElement, host: HTMLElement) {
 
 const EASE = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
 
+const UNROLL = [
+  { clipPath: 'inset(0 -8px 100% -8px)', transform: `translateY(-${STACK_TUCK - 4}px)`, opacity: 0.2 },
+  { clipPath: 'inset(0 -8px -8px -8px)', transform: 'none', opacity: 1 },
+];
+
+/** 打开总览：每张卡从刚才的站位飞到自己那一组，账单随后从卡下面吐出来 */
+export function playSpread(host: HTMLElement, from: CardSpots) {
+  host.querySelectorAll<HTMLElement>('.wk-lane').forEach((lane, i) => {
+    const delay = Math.min(i, 9) * 28;
+    const head = lane.querySelector<HTMLElement>(':scope > [data-acct]');
+    const was = head && from.get(head.dataset.acct!);
+    if (was) {
+      const to = head.getBoundingClientRect();
+      const move = `translate(${was.left - to.left}px, ${was.top - to.top}px) scale(${was.width / to.width})`;
+      head.animate([{ transform: move }, { transform: 'none' }], { duration: 560, delay, easing: EASE, fill: 'backwards' });
+    } else lane.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: delay + 160, fill: 'backwards' });
+    lane.querySelector(':scope > .wk-paper')?.animate(UNROLL, { duration: 520, delay: delay + 200, easing: EASE, fill: 'backwards' });
+  });
+}
+
 /** 换了选中的账户：账单像小票一样从卡下面吐出来，托盘高度跟着变，卡面扫过一道光 */
 export function playTray(host: HTMLElement, from: number) {
   host.querySelectorAll<HTMLElement>('.wk-groups > *').forEach((group, i) => {
-    group.querySelectorAll<HTMLElement>(':scope > .wk-paper').forEach((paper) =>
-      paper.animate(
-        [
-          { clipPath: 'inset(0 -8px 100% -8px)', transform: `translateY(-${STACK_TUCK - 4}px)`, opacity: 0.2 },
-          { clipPath: 'inset(0 -8px -8px -8px)', transform: 'none', opacity: 1 },
-        ],
-        { duration: 520, delay: 110 + Math.min(i, 6) * 55, easing: EASE, fill: 'backwards' },
-      ),
-    );
+    group
+      .querySelectorAll<HTMLElement>(':scope > .wk-paper')
+      .forEach((paper) => paper.animate(UNROLL, { duration: 520, delay: 110 + Math.min(i, 6) * 55, easing: EASE, fill: 'backwards' }));
   });
   const tray = host.querySelector<HTMLElement>('.wk-tray');
   const to = tray?.offsetHeight ?? 0;

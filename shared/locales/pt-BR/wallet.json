@@ -267,5 +267,10 @@
     "direct": "Cobrança direta",
     "none": "Nenhuma assinatura é cobrada aqui ainda",
     "more": "Mais {count}"
+  },
+  "view": {
+    "one": "Um cartão",
+    "all": "Visão geral",
+    "idle": "Sem assinaturas"
   }
 }

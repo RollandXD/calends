@@ -266,5 +266,10 @@
     "direct": "Charged directly",
     "none": "No subscriptions are charged here yet",
     "more": "{count} more"
+  },
+  "view": {
+    "one": "One card",
+    "all": "Overview",
+    "idle": "Not used by any subscription"
   }
 }

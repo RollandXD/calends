@@ -267,5 +267,10 @@
     "direct": "Débit direct",
     "none": "Aucun abonnement n’est encore débité ici",
     "more": "{count} de plus"
+  },
+  "view": {
+    "one": "Une carte",
+    "all": "Vue d’ensemble",
+    "idle": "Aucun abonnement"
   }
 }
