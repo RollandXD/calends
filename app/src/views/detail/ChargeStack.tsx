@@ -75,7 +75,7 @@ export function ChargeStack({
           return (
             <li key={target.id} style={{ '--up': steps.length - 1 - i } as CSSProperties}>
               {onOpenMethod ? (
-                <button type="button" {...props} title={t('detail.pay.openAccount')} data-snapshot-keep onClick={() => onOpenMethod(target.id)}>
+                <button type="button" {...props} data-snapshot-keep onClick={() => onOpenMethod(target.id)}>
                   {head}
                 </button>
               ) : (

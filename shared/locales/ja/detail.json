@@ -362,7 +362,6 @@
     "shortAlert": "{name} の残高 {balance} では {date} の {amount} に足りません",
     "shortNext": "残高が {date} の {amount} に足りません",
     "coversNext": "次回の引き落としに足ります",
-    "openAccount": "アカウントを見る",
     "needTotal": "口座全体で30日以内に {amount} 不足",
     "current": "現在",
     "spillsNext": "残高不足のため {date} は {card} から引き落とし",

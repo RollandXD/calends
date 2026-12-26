@@ -385,7 +385,6 @@
     "shortAlert": "Le solde de {name} ({balance}) ne couvre pas {amount} le {date}",
     "shortNext": "Le solde ne couvre pas {amount} le {date}",
     "coversNext": "Le solde couvre le prochain débit",
-    "openAccount": "Voir le compte",
     "needTotal": "Le compte a besoin de {amount} sous 30 j",
     "current": "Actuel",
     "spillsNext": "Solde insuffisant : débit sur {card} le {date}",

@@ -352,7 +352,6 @@
     "shortAlert": "{name} 餘額 {balance}，不夠 {date} 的 {amount}",
     "shortNext": "餘額不夠 {date} 的 {amount}",
     "coversNext": "餘額夠扣下一期",
-    "openAccount": "檢視帳戶",
     "needTotal": "該帳戶 30 天內共需補 {amount}",
     "current": "目前",
     "spillsNext": "餘額不足，{date} 這筆改從 {card} 扣",

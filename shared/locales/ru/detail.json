@@ -392,7 +392,6 @@
     "shortAlert": "Баланса {name} ({balance}) не хватит на {amount} {date}",
     "shortNext": "Баланса не хватит на {amount} {date}",
     "coversNext": "Баланса хватит на следующее списание",
-    "openAccount": "Открыть счёт",
     "needTotal": "Счёту нужно {amount} за 30 дн.",
     "current": "Текущий",
     "spillsNext": "Баланса не хватает: {date} спишется с {card}",

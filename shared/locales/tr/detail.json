@@ -376,7 +376,6 @@
     "shortAlert": "{name} bakiyesi ({balance}) {date} tarihli {amount} ödemesine yetmiyor",
     "shortNext": "Bakiye {date} tarihli {amount} ödemesine yetmiyor",
     "coversNext": "Bakiye sonraki ödemeyi karşılıyor",
-    "openAccount": "Hesabı görüntüle",
     "needTotal": "Hesap 30 günde {amount} gerektiriyor",
     "current": "Güncel",
     "spillsNext": "Bakiye yetersiz, {date} ödemesi {card} üzerinden",

@@ -364,7 +364,6 @@
     "shortAlert": "Saldo {name} ({balance}) tidak cukup untuk {amount} pada {date}",
     "shortNext": "Saldo tidak cukup untuk {amount} pada {date}",
     "coversNext": "Saldo cukup untuk tagihan berikutnya",
-    "openAccount": "Lihat akun",
     "needTotal": "Akun perlu {amount} dalam 30 hari",
     "current": "Saat ini",
     "spillsNext": "Saldo kurang, tagihan {date} beralih ke {card}",

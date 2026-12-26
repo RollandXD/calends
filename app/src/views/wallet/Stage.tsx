@@ -380,7 +380,7 @@ export function Stage({
           aria-label={[name, n?.rel ? t(`wallet.stack.${n.rel}`) : '', formatTotal(r ? r.partial.current : face.monthly, m.currency)]
             .filter(Boolean)
             .join(', ')}
-          title={box?.sliver ? name : m.id === selected && onOpenMethod ? t('detail.pay.openAccount') : undefined}
+          title={box?.sliver ? name : undefined}
           data-snapshot-keep
           tabIndex={m.id === selected && !onOpenMethod ? -1 : undefined}
           onClick={act}
