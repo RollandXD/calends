@@ -57,6 +57,7 @@ import { MethodMark, NetworkMark, RegionTag, SubIcon } from '../components/marks
 import { bankOf, brandOf, domainOf, KIND_BG, KIND_LABEL, liveSubs, methodName, methodRegion, NETWORKS } from '../derive.ts';
 import { deleteMethod, getState, mergeEdits, reorderMethods, saveMethod, saveSubsBatch, today } from '../store.ts';
 import { rerouteSubs } from '../../../shared/phases.ts';
+import { moveBalanceToPocket } from '../../../shared/pocket-balance.ts';
 import { run } from '../toast.ts';
 import { compressLogo } from '../handoff.ts';
 import { useRemoteImagePaste } from '../remote-icon.ts';
@@ -86,6 +87,7 @@ import {
   routeHops,
   routeStops,
   routeUsesMethod,
+  shortfallModeOf,
   stopLabel,
   sourceOptions,
   subPocketsOf,
@@ -1046,16 +1048,27 @@ function MethodSheet({
     );
   };
   const startPresetPocket = (preset?: PocketPreset) => {
-    const migrateBal = preset?.migrateParentBalance && m.balance != null ? m.balance : undefined;
+    const moving = !!preset?.migrateParentBalance && m.balance != null;
+    const shortfall = (moving && m.balanceShortfallMode) || preset?.shortfall;
+    const role = preset?.role ?? 'stored';
     onAddPocket({
       id: uid(),
       name: preset?.name ?? '',
       kind: m.kind,
       currency: m.currency,
       parentId: m.id,
-      poolRole: preset?.role ?? 'stored',
-      ...(preset?.shortfall ? { balanceShortfallMode: preset.shortfall } : {}),
-      ...(migrateBal != null ? { balance: migrateBal, balanceAsOf: m.balanceAsOf ?? today } : {}),
+      poolRole: role,
+      // 国内钱包的余额不够时整笔换一个来源，不拆着付；选了什么就存什么，不靠缺省值
+      ...(role === 'stored' ? { balanceShortfallMode: shortfall ?? 'whole' } : {}),
+      ...(moving
+        ? {
+            balance: m.balance,
+            balanceAsOf: m.balanceAsOf ?? today,
+            balanceExpires: liveExpiry(m, today),
+            ...(m.lowRunwayDays != null ? { lowRunwayDays: m.lowRunwayDays } : {}),
+            ...(m.defaultFundingId ? { defaultFundingId: m.defaultFundingId } : {}),
+          }
+        : {}),
     });
   };
   const titleText = methodLabel(state.methods, { ...m, last4: undefined });
@@ -1848,33 +1861,26 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
                       edited,
                       latest.methods.find((x) => x.id === m.id),
                     );
-                // 新建子池且把母钱包原有余额迁进子池时，同步清空母钱包自身余额，防止余额双计
-                const migrateParent =
-                  isNew &&
-                  merged.parentId &&
-                  merged.balance != null &&
-                  m.balance != null &&
-                  (() => {
-                    const p = latest.methods.find((x) => x.id === merged.parentId);
-                    return p && p.balance === m.balance ? { ...p, balance: undefined, balanceAsOf: undefined, balanceExpires: undefined } : undefined;
-                  })();
-                if (sourceChanged && syncLinked && channelLinkedLive.length > 0) {
-                  const methods = latest.methods.map((x) => (x.id === merged.id ? merged : x));
-                  const behind = resolveDefaultRoute(methods, merged.id);
-                  const rebound = rerouteSubs(latest.subscriptions, new Set(channelLinkedLive.map((s) => s.id)), day, (r) => rerouteChannel(r, behind));
-                  if (rebound.length) {
-                    await saveSubsBatch(rebound, {
-                      methods: migrateParent ? [merged, migrateParent] : [merged],
-                      ...(latest.rev != null ? { preview: { expectedRev: latest.rev, expectedDay: day } } : {}),
-                    });
-                  } else {
-                    await saveMethod(merged);
-                    if (migrateParent) await saveMethod(migrateParent);
-                  }
-                } else {
-                  await saveMethod(merged);
-                  if (migrateParent) await saveMethod(migrateParent);
-                }
+                // 从钱包带着余额新建的子余额：钱包清空、订阅改由它出，一次存完，不留下两份余额或没人扣的余额
+                const wallet = isNew && m.balance != null ? latest.methods.find((x) => x.id === merged.parentId) : undefined;
+                const moving = wallet && wallet.balance === m.balance && merged.balance != null;
+                const methods = latest.methods.map((x) => (x.id === merged.id ? merged : x));
+                const behind = resolveDefaultRoute(methods, merged.id);
+                const edit = moving
+                  ? moveBalanceToPocket(latest, merged, day)
+                  : {
+                      methods: [merged],
+                      subscriptions:
+                        sourceChanged && syncLinked
+                          ? rerouteSubs(latest.subscriptions, new Set(channelLinkedLive.map((s) => s.id)), day, (r) => rerouteChannel(r, behind))
+                          : [],
+                    };
+                if (edit.methods.length + edit.subscriptions.length > 1)
+                  await saveSubsBatch(edit.subscriptions, {
+                    methods: edit.methods,
+                    ...(latest.rev != null ? { preview: { expectedRev: latest.rev, expectedDay: day } } : {}),
+                  });
+                else await saveMethod(merged);
                 onClose();
               }, t('wallet.editor.saved'))
             }
@@ -2093,7 +2099,7 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
               <Cell label={t('wallet.editor.shortfallMode')}>
                 <Seg
                   small
-                  value={f.balanceShortfallMode ?? (isPocket ? 'whole' : 'split')}
+                  value={shortfallModeOf(f)}
                   onChange={(v) => up({ balanceShortfallMode: v })}
                   options={[
                     ['split', t('wallet.editor.shortfallSplit')],
