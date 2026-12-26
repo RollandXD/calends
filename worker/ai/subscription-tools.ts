@@ -795,13 +795,16 @@ export const batch_update_subscriptions: Tool = {
       if (!plan || seen.has(key)) throw new Error(t('mcp.error.invalidTarget'));
       seen.add(key);
       let affectsHistory = false;
-      if ('method' in set && plan.methodId !== method) {
+      // 改的是今天生效的那条路由：顶层字段可能是还没到日子的更换，不能拿来比较
+      const now = paymentRouteAt(plan, today);
+      const reassign = 'method' in set && now.methodId !== method;
+      if (reassign) {
         const view = phaseSubs(bundleView(original, st.subscriptions)).find((x) => x.start === plan.start);
         if (!view) throw new Error(t('mcp.error.invalidTarget'));
         affectsHistory = hasMethodHistory(view, today);
-        if (affectsHistory) history.push({ id, phase: plan.start, previous: plan.methodId ?? null });
+        if (affectsHistory) history.push({ id, phase: plan.start, previous: now.methodId ?? null });
       }
-      const next = 'method' in set ? setPhaseMethod(sub, plan.start, method, { preserveOverrides: true, subs: st.subscriptions }) : { ...sub };
+      const next = reassign ? setPhaseMethod(sub, plan.start, method, today, { preserveOverrides: true, subs: st.subscriptions }) : { ...sub };
       if (category !== undefined) next.category = category;
       if ('notes' in set) next.notes = str(set.notes);
       if ('remind_days' in set) next.remindDays = set.remind_days == null ? undefined : Number(set.remind_days);
@@ -822,7 +825,7 @@ export const batch_update_subscriptions: Tool = {
         account: sub.account,
         phase: 'method' in set ? plan.start : undefined,
         ...(affectsHistory ? { affects_history: true } : {}),
-        before: pick(original, plan.methodId),
+        before: pick(original, now.methodId),
         after: pick(prepared.sub, method),
       });
     }
@@ -1151,8 +1154,9 @@ export const change_plan: Tool = {
       ...(p.billing === 'postpaid' ? { billing: 'postpaid' as const } : {}),
       ...(p.renewal === 'manual' ? { renewal: 'manual' as const } : {}),
       methodId: planMethodId,
-      ...(planViaId ? { viaMethodId: planViaId } : {}),
-      ...(planFundingId ? { fundingMethodId: planFundingId } : {}),
+      // 明确给了 null 也要带上键：switchPlan 把缺键当作「沿用上一段的来源」
+      ...('via_method' in p || planViaId ? { viaMethodId: planViaId } : {}),
+      ...('funding_method' in p || planFundingId ? { fundingMethodId: planFundingId } : {}),
       region: str(p.region)?.toUpperCase(),
       note: str(p.note),
       planned: p.planned ? true : undefined,

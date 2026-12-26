@@ -106,7 +106,7 @@ export function RerouteSheet({ source, state, today, onClose }: { source: Paymen
       async () => {
         const latest = getState();
         const methods = nextMethods(latest.methods);
-        const updated = rerouteSubs(latest.subscriptions, new Set(changes.map((s) => s.id)), from, (r) => nextRoute(latest.methods, r), today);
+        const updated = rerouteSubs(latest.subscriptions, new Set(changes.map((s) => s.id)), from, (r) => nextRoute(latest.methods, r));
         if (updated.length)
           await saveSubsBatch(updated, {
             ...(methods.length ? { methods } : {}),

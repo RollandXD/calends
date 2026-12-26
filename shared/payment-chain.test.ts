@@ -249,13 +249,7 @@ test('rerouteSubs updates selected subs from effective date without mutating uns
   const s1 = baseSub({ id: 's1', methodId: 'store-us', fundingMethodId: 'card-x' });
   const s2 = baseSub({ id: 's2', methodId: 'card-x', fundingMethodId: undefined });
   const s3 = baseSub({ id: 's3', methodId: 'store-us', fundingMethodId: 'card-x' });
-  const updated = rerouteSubs(
-    [s1, s2, s3],
-    new Set(['s1', 's2']),
-    '2026-05-01',
-    (r) => replaceSource([cardX, cardY, appleUs], r, 'card-x', 'card-y'),
-    '2026-05-01',
-  );
+  const updated = rerouteSubs([s1, s2, s3], new Set(['s1', 's2']), '2026-05-01', (r) => replaceSource([cardX, cardY, appleUs], r, 'card-x', 'card-y'));
   assert.equal(updated.length, 2);
   // 经通道订阅保持通道不变、仅换底层资金卡
   assert.equal(updated[0].methodId, 'store-us');
@@ -392,7 +386,7 @@ test('replacePaymentRoute, toEditForm/syncPhase, and multi-phase rebind preserve
 
   // rerouteSubs updates both active phase and future scheduled phase
   const toCardY = (r: PaymentRoute) => replaceSource([cardX, cardY, appleUs], r, 'card-x', 'card-y');
-  const [reboundPhased] = rerouteSubs([switched], new Set(['s-hist']), '2026-04-10', toCardY, '2026-04-10');
+  const [reboundPhased] = rerouteSubs([switched], new Set(['s-hist']), '2026-04-10', toCardY);
   assert.equal(paymentRouteAt(reboundPhased.phases![0], '2026-04-10').fundingMethodId, 'card-y');
   assert.equal(paymentRouteAt(reboundPhased.phases![0], '2026-02-01').fundingMethodId, 'card-x');
   assert.equal(reboundPhased.phases![1].fundingMethodId, 'card-y');
@@ -449,7 +443,7 @@ test('validation, savePayment, setPhaseMethod, editPhase, and deleteMethodData p
 
   // setPhaseMethod clears stale fundingMethodId when switching to direct card and syncs paymentHistory
   const withHist = changePaymentRoute(baseSub({}), '2026-03-01', { methodId: 'store-us', fundingMethodId: 'card-y' }, '2026-04-10');
-  const clearedPhase = setPhaseMethod(withHist, '2026-01-15', 'card-x', { today: '2026-04-10' });
+  const clearedPhase = setPhaseMethod(withHist, '2026-01-15', 'card-x', '2026-04-10');
   assert.equal(clearedPhase.fundingMethodId, undefined);
   assert.equal(paymentRouteAt(clearedPhase, '2026-04-10').methodId, 'card-x');
 

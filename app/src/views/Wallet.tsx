@@ -1861,7 +1861,7 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
                 if (sourceChanged && syncLinked && channelLinkedLive.length > 0) {
                   const methods = latest.methods.map((x) => (x.id === merged.id ? merged : x));
                   const behind = resolveDefaultRoute(methods, merged.id);
-                  const rebound = rerouteSubs(latest.subscriptions, new Set(channelLinkedLive.map((s) => s.id)), day, (r) => rerouteChannel(r, behind), day);
+                  const rebound = rerouteSubs(latest.subscriptions, new Set(channelLinkedLive.map((s) => s.id)), day, (r) => rerouteChannel(r, behind));
                   if (rebound.length) {
                     await saveSubsBatch(rebound, {
                       methods: migrateParent ? [merged, migrateParent] : [merged],

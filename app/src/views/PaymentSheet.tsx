@@ -232,13 +232,12 @@ export function PaymentSheet({
           const subs = getState().subscriptions ?? [];
           let next = savePayment(sub, today, pay, target, pick, subs);
           if (!split && changed && scope === 'phase') {
-            next = setPhaseMethod(next, phase.start, route.methodId, {
+            next = setPhaseMethod(next, phase.start, route.methodId, today, {
               subs,
               viaMethodId: route.viaMethodId,
               hasVia: true,
               fundingMethodId: route.fundingMethodId,
               hasFunding: true,
-              today,
             });
           }
           if (period && Object.keys(usage).length) {

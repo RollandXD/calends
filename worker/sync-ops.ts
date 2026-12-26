@@ -3,7 +3,7 @@
 // 不改工具行为，MCP 与网页不受影响。返回 ok 或拒绝码；非业务异常（引擎缺陷）按 invalid / engine_error 拒绝并告警。
 import { t } from '../shared/i18n.ts';
 import { type PaymentMethod, type Person, type Subscription } from '../shared/types.ts';
-import { paymentsOn } from '../shared/phases.ts';
+import { paymentsOn, toEditForm } from '../shared/phases.ts';
 import { prepareSubWrite } from '../shared/sub-write.ts';
 import { deleteMethodData, validateMethod } from '../shared/ledger-edit.ts';
 import { canonicalJson, contentHash, isSyncedSetting, PATCH_FIELDS, projectSettings, splitKey, type RejectCode } from '../shared/sync-check.ts';
@@ -241,6 +241,15 @@ function sameOrConflict(cur: Record<string, unknown>, frozen: Record<string, unk
   return OK;
 }
 
+/**
+ * 顶层的支付路由存的是最后安排的那一条，可能要到以后才生效；update_subscription 改的是 at.date 那天生效的。
+ * 核对也按那一天，否则会拿以后那张卡通过检查、改掉现在这张
+ */
+function withRouteInEffect(doc: Record<string, unknown>, today: string): Record<string, unknown> {
+  const { methodId, viaMethodId, fundingMethodId } = toEditForm(doc as unknown as Subscription, today);
+  return { ...doc, methodId, viaMethodId, fundingMethodId };
+}
+
 /** 补丁：当前 = from 应用；当前 = to 已达成跳过；都不等 field_changed */
 function patchCheck(
   cur: Record<string, unknown>,
@@ -412,7 +421,10 @@ export class SyncExec {
     // 期望字段逐个比较目标当前值（sync-design 4.4）；成员、收款记录、代付实扣、读数另有专门规则
     if (op.expect && typeof op.expect === 'object' && !('hash' in op.expect)) {
       const fields = Object.entries(op.expect as Record<string, unknown>).filter(([k]) => !SPECIAL_EXPECT.has(k));
-      const cur = doc ?? (target?.kind === 'kv' ? ((this.current(op.target!) as Record<string, unknown> | undefined) ?? {}) : undefined);
+      // 冻结了整份安排（阶段与更换记录）时顶层字段就是设备看到的那一份，照存储值核对；否则按当天生效的路由核对
+      const scheduled = 'phases' in op.expect && 'paymentHistory' in op.expect;
+      const stored = name === 'update_subscription' && doc && !scheduled ? withRouteInEffect(doc, today) : doc;
+      const cur = stored ?? (target?.kind === 'kv' ? ((this.current(op.target!) as Record<string, unknown> | undefined) ?? {}) : undefined);
       if (fields.length && !cur) return reject('target_deleted', op.target ?? '');
       for (const [k, v] of fields) if (norm(cur![k]) !== norm(v)) return reject('expect_failed', `${k}: server=${norm(cur![k])} expect=${norm(v)}`);
       const inner = this.checkInner(name, a, op.expect as Record<string, unknown>, doc);
@@ -608,7 +620,7 @@ export class SyncExec {
     }
     const cur = k.kind === 'kv' ? this.settings() : (this.current(op.target!) as Record<string, unknown> | undefined);
     if (!cur) return reject('target_deleted', op.target!);
-    const checked = patchCheck(cur, op.fields, k.kind === 'sub' ? SUB_DEFAULTS : {});
+    const checked = patchCheck(k.kind === 'sub' ? withRouteInEffect(cur, today) : cur, op.fields, k.kind === 'sub' ? SUB_DEFAULTS : {});
     if ('err' in checked) return checked.err;
     const set = checked.set;
     if (!Object.keys(set).length) return OK;

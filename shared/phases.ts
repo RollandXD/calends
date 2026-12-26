@@ -1134,38 +1134,62 @@ export function replacePaymentRoute(s: Subscription, next: PaymentRoute, today: 
   return mirror(s, phases);
 }
 
+type RoutedSpan = Pick<Phase, 'start' | 'methodId' | 'viaMethodId' | 'fundingMethodId' | 'paymentHistory'>;
+
 /**
- * 从 from 起更换一批订阅的支付路径。next 按当前路径给出新路径，返回 undefined 表示这一段不用换。
- * 多阶段订阅里覆盖 from 的每一段记一条更换，之后才开始的段直接改；from 之前的扣款仍归原来的支付方式。
+ * 一段里从 from 起按历史点逐个换路径：from 那天生效的记一条更换，之后已经排定的更换各自判断，与这次无关的照旧。
+ * from 早于这一段时，这一段里的每个点都算「之后」。没有任何一点要换时返回 undefined
+ */
+function rerouteSpan<T extends RoutedSpan>(span: T, from: string, next: (route: PaymentRoute) => PaymentRoute | undefined): T | undefined {
+  let touched = false;
+  const swap = (route: PaymentRoute): PaymentRoute => {
+    const to = next(normalizeRoute(route));
+    if (!to || sameRoute(to, route)) return route;
+    touched = true;
+    return to;
+  };
+  const points = paymentRoutePoints(span);
+  const before = span.start > from ? [] : points.filter((p) => p.from <= from);
+  const after = points.slice(before.length).map((p) => ({ ...swap(p), from: p.from }));
+  if (span.start <= from) {
+    const now = paymentRouteAt(span, from);
+    const to = swap(now);
+    if (to !== now) before.push({ ...to, from });
+  }
+  if (!touched) return undefined;
+  const all = [...before.filter((p, i) => p.from !== before[i + 1]?.from), ...after];
+  const latest = normalizeRoute(all[all.length - 1]);
+  return { ...span, ...latest, paymentHistory: compactRouteHistory(all) };
+}
+
+/**
+ * 从 from 起更换一批订阅的支付路径。next 按当时的路径给出新路径，返回 undefined 表示这一段不用换。
+ * 多阶段订阅里覆盖 from 的每一段记一条更换，之后才开始的段和已排定的更换按各自的路径判断；from 之前的扣款仍归原来的支付方式。
  */
 export function rerouteSubs(
   subs: readonly Subscription[],
   ids: ReadonlySet<string>,
   from: string,
   next: (route: PaymentRoute) => PaymentRoute | undefined,
-  today: string,
 ): Subscription[] {
   if (!validDay(from)) throw new Error(t('mcp.error.notDate', { what: 'from' }));
   const out: Subscription[] = [];
   for (const s of subs) {
     if (!ids.has(s.id)) continue;
     if (!s.phases?.length) {
-      const route = next(paymentRouteAt(s, from));
-      if (route) out.push(changePaymentRoute(s, from, route, today));
+      const moved = rerouteSpan(s, from, next);
+      if (moved) out.push(moved);
       continue;
     }
     const views = phaseSubs(s);
     let touched = false;
     const phases = phasesOf(s).map((p, i) => {
-      const v = views[i];
-      const later = p.start > from;
-      if (!later && v.end && v.end < from) return p;
-      const route = next(paymentRouteAt(p, later ? p.start : from));
-      if (!route) return p;
+      const end = views[i].end;
+      if (p.start <= from && end && end < from) return p;
+      const moved = rerouteSpan(p, from, next);
+      if (!moved) return p;
       touched = true;
-      if (!later) return { ...p, ...appendRouteHistory(p, from, route) };
-      const clean = normalizeRoute(route);
-      return { ...p, methodId: clean.methodId, viaMethodId: clean.viaMethodId, fundingMethodId: clean.fundingMethodId, paymentHistory: undefined };
+      return moved;
     });
     if (touched) out.push(mirror(s, phases));
   }
@@ -1174,12 +1198,14 @@ export function rerouteSubs(
 
 /**
  * 改一段方案的支付方式（及可选中间通道、最终资金源）：这一段的扣款都跟着换；这一段里单独记成同一路由的扣款去掉单独记录，
- * 单独记成别的卡的保持不变。没有分段的订阅就是改订阅本身
+ * 单独记成别的卡的保持不变。没有分段的订阅就是改订阅本身。
+ * 这一段中途换过支付方式时只改 today 生效的那一次，更早和已排定的更换都不动，所以 today 必传
  */
 export function setPhaseMethod(
   s: Subscription,
   phaseStart: string,
   methodId: string | undefined,
+  today: string,
   options?: {
     preserveOverrides?: boolean;
     subs?: readonly Subscription[];
@@ -1187,18 +1213,16 @@ export function setPhaseMethod(
     hasVia?: boolean;
     fundingMethodId?: string;
     hasFunding?: boolean;
-    today?: string;
   },
 ): Subscription {
   // 批量补全只填阶段默认值，保留原本逐笔指定的来源，即使刚好与新默认值相同。
   const applyToPhase = <T extends Pick<Phase, 'start' | 'methodId' | 'viaMethodId' | 'fundingMethodId' | 'paymentHistory' | 'payments'>>(p: T): T => {
-    const sameEntry = !!methodId && methodId === p.methodId;
-    const nextFunding = options?.hasFunding ? options.fundingMethodId : sameEntry ? p.fundingMethodId : undefined;
-    const nextVia = options?.hasVia ? options.viaMethodId : sameEntry && nextFunding === p.fundingMethodId ? p.viaMethodId : undefined;
+    const now = paymentRouteAt(p, today);
+    const sameEntry = !!methodId && methodId === now.methodId;
+    const nextFunding = options?.hasFunding ? options.fundingMethodId : sameEntry ? now.fundingMethodId : undefined;
+    const nextVia = options?.hasVia ? options.viaMethodId : sameEntry && nextFunding === now.fundingMethodId ? now.viaMethodId : undefined;
     const clean = normalizeRoute({ methodId, viaMethodId: nextVia, fundingMethodId: nextFunding });
-    const route = p.paymentHistory?.length
-      ? replaceCurrentRoute(p, clean, options?.today ?? p.start)
-      : { methodId: clean.methodId, viaMethodId: clean.viaMethodId, fundingMethodId: clean.fundingMethodId, paymentHistory: undefined };
+    const route = replaceCurrentRoute(p, clean, today);
     const payments = options?.preserveOverrides
       ? p.payments
       : p.payments?.map((x) => {
