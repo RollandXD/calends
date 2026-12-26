@@ -13,6 +13,7 @@ import {
   type StackNode,
   type StackRow,
 } from './wallet-stack.ts';
+import { WheelSteps } from '../app/src/views/wallet/stack-motion.ts';
 
 const m = (id: string, kind: PaymentMethod['kind'], x: Partial<PaymentMethod> = {}): PaymentMethod => ({ id, name: id, kind, currency: 'CNY', ...x });
 const methods = [
@@ -162,4 +163,22 @@ test('弹窗里的紧凑版不摆两侧的卡，没有来源时不留空', () =>
   assert.ok([...l.boxes.values()].every((b) => b.mode !== 'rail' || b.hidden));
   assert.equal(l.top, 0);
   assert.ok(layoutOf('cn', 700, methods, paths, true).top > 100);
+});
+
+test('滚轮换卡：鼠标滚一格换一张，触控板按距离换，惯性不会一下翻过去好几张', () => {
+  const run = (deltas: number[], every: number) => {
+    const w = new WheelSteps();
+    return deltas.map((d, i) => w.push(d, i * every)).filter(Boolean);
+  };
+  assert.deepEqual(run([120, 120, -120], 150), [1, 1, -1]);
+  assert.deepEqual(run([100], 0), [1]);
+  // 飞快地滚十格只用了 200 毫秒：按节奏翻，不全数照搬
+  assert.equal(run(Array(10).fill(120), 20).length, 2);
+  // 触控板轻轻一碰不换；接着滑够距离才换一张
+  assert.deepEqual(run([8, 8, 8], 16), []);
+  assert.deepEqual(run(Array(8).fill(16), 16), [1]);
+  // 停一下再滑，前面攒的不算数
+  assert.deepEqual(run([40, 40, 40], 400), []);
+  // 一次用力的滑动（约 1000 像素、0.6 秒）最多翻四张
+  assert.ok(run(Array(40).fill(25), 16).length <= 4);
 });

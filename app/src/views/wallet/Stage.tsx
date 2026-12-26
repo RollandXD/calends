@@ -26,7 +26,7 @@ import { CardFace, faceClass } from '../../components/PayCardFace.tsx';
 import { StackHead } from '../../components/StackHead.tsx';
 import { KIND_BG } from '../../derive.ts';
 import { accountFace, cardHint, monthlyOf, NEED_DAYS, shortSoon, type StackEntry, type StackLedger } from './stack-data.ts';
-import { offsetWithin, playTray, StackMotion, type StackTarget } from './stack-motion.ts';
+import { offsetWithin, playTray, StackMotion, WheelSteps, type StackTarget } from './stack-motion.ts';
 import { StackRow } from './StackRow.tsx';
 
 /** 光照亮哪一条：一条订阅、一个账户，或钱包里的一项余额 */
@@ -59,7 +59,7 @@ function untilt(e: PointerEvent<HTMLElement>) {
 
 /**
  * 选中一个账户，看它上面和下面都有什么：给它出钱的卡插在后面露出卡头，它付出去的收在下面的托盘里，
- * 其余的卡站在两侧，点一下或左右拖动换一张。没有连线，关系全靠谁插着谁、谁装着谁。
+ * 其余的卡站在两侧，点一下、滚滚轮或左右拖动换一张。没有连线，关系全靠谁插着谁、谁装着谁。
  * 结构与几何见 shared/wallet-stack.ts，移动见 stack-motion.ts。
  */
 export function Stage({
@@ -209,10 +209,9 @@ export function Stage({
     return acct ? { acct: acct.dataset.acct! } : null;
   };
 
-  /* ---------- 换一张：点、拖、横向滚动、方向键 ---------- */
+  /* ---------- 换一张：点、拖、滚轮、方向键 ---------- */
   const drag = useRef<{ x: number; step: number; on: boolean } | null>(null);
   const dragged = useRef(false);
-  const wheel = useRef({ sum: 0, at: 0 });
   const cycle = accounts.filter((m) => !m.parentId || !parentWalletOf(state.methods, m));
   const turn = (by: number) => {
     const at = cycle.findIndex((m) => m.id === selected);
@@ -226,21 +225,42 @@ export function Stage({
   useEffect(() => {
     const el = host.current;
     if (!el || compact || exporting) return;
+    const steps = new WheelSteps();
+    let paging = -Infinity;
+    let rest = 0;
+    const onDeck = (e: WheelEvent) => el.contains(e.target as Node) && !(e.target as Element).closest('.wk-tray');
     const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      const w = wheel.current;
-      if (e.timeStamp - w.at > 300) w.sum = 0;
-      w.at = e.timeStamp;
-      w.sum += e.deltaX;
-      if (Math.abs(w.sum) > 70) {
-        latest.current(Math.sign(w.sum));
-        w.sum = 0;
+      const across = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (e.ctrlKey) return;
+      if (!across) {
+        // 竖着滚：指针在卡片这一排上、而且这一排整个在屏幕里才换卡；托盘上照常滚页面，正滚着页面时路过卡片也不抢
+        const card = el.querySelector('.wk-acct.center')?.getBoundingClientRect();
+        const whole = card && el.getBoundingClientRect().top > 40 && card.bottom < innerHeight;
+        if (!onDeck(e) || !whole || e.timeStamp - paging < 250) {
+          paging = e.timeStamp;
+          return;
+        }
       }
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? innerHeight : 1;
+      const by = steps.push((across ? e.deltaX : e.deltaY) * unit, e.timeStamp);
+      if (by) latest.current(by);
+      if (calm()) return;
+      motion.drag(-steps.pull * 40);
+      clearTimeout(rest);
+      rest = window.setTimeout(() => motion.drag(0), 140);
+    };
+    const onPage = (e: WheelEvent) => {
+      if (!onDeck(e)) paging = e.timeStamp;
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [host, compact, exporting]);
+    window.addEventListener('wheel', onPage, { passive: true });
+    return () => {
+      clearTimeout(rest);
+      el.removeEventListener('wheel', onWheel);
+      window.removeEventListener('wheel', onPage);
+    };
+  }, [host, motion, compact, exporting]);
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
     dragged.current = false;
     if (compact || e.button || (e.target as Element).closest('.wk-tray')) return;

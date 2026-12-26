@@ -123,6 +123,37 @@ export class StackMotion {
   };
 }
 
+/** 触控板一次报几个像素，鼠标滚轮一格报一百上下 */
+const FINE = 50;
+
+/**
+ * 滚轮换卡：鼠标滚一格换一张；触控板按滑过的距离换，松手后的惯性按固定节奏慢慢翻，不会一下窜过去好几张。
+ */
+export class WheelSteps {
+  private sum = 0;
+  private at = -Infinity;
+  private turned = -Infinity;
+
+  /** 返回这一下该换几张（-1、0、1） */
+  push(delta: number, time: number): number {
+    if (time - this.at > 200 || this.sum * delta < 0) this.sum = 0;
+    this.at = time;
+    const fine = Math.abs(delta) < FINE;
+    const need = fine ? 120 : 60;
+    this.sum = Math.max(-need, Math.min(need, this.sum + delta));
+    if (Math.abs(this.sum) < need || time - this.turned < (fine ? 170 : 90)) return 0;
+    const by = Math.sign(this.sum);
+    this.sum = 0;
+    this.turned = time;
+    return by;
+  }
+
+  /** 还差多少换下一张，-1 到 1；触控板慢慢滑时整排跟着挪一点 */
+  get pull(): number {
+    return this.sum / 120;
+  }
+}
+
 /** 元素相对舞台的位置：不受正在播的位移动画影响 */
 export function offsetWithin(el: HTMLElement, host: HTMLElement) {
   let x = 0;
