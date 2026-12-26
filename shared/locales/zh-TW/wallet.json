@@ -51,23 +51,17 @@
     "site": "官網",
     "projection": "扣款推算",
     "forfeit": "到期作廢",
-    "linked": "關聯訂閱\n{count}",
-    "passing": "經過這裡，從別處扣款\n{count}",
-    "none": "暫無",
     "notes": "備註",
     "monthlyThrough": "每月經手",
     "yearlyEst": "預計每年",
     "chain": "支付鏈路",
-    "upstream": "扣款來源",
-    "downstream": "綁定與去向",
-    "directSubs": "{count} 個直付訂閱",
     "bindSource": "綁定扣款來源",
     "runway": "預計續航",
     "allDirect": "全部直付",
     "directVia": "{direct} 項直付，{via} 項經其他帳戶",
     "allVia": "全部經其他帳戶",
-    "batchChange": "批次更換",
-    "pocketBalance": "錢包餘額"
+    "pocketBalance": "錢包餘額",
+    "others": "其他關聯訂閱\n{count}"
   },
   "topup": {
     "toastAdd": "已記下這次儲值",
@@ -176,16 +170,12 @@
     "boundBy": "綁定它的帳戶"
   },
   "flow": {
-    "title": "資金去向",
-    "hint": "帶子越粗，每月扣得越多；顏色是最終付款的帳戶，斜紋表示餘額還不夠扣。\n停留或點選任何一處，可以看清整條路徑。",
     "accounts": "{count} 個帳戶付款",
-    "through": "經手",
     "share": "佔全部 {pct}%",
     "subs": "訂閱",
     "idle": "尚未使用",
     "need": "30 天內需補 {amount}",
-    "short": "{date} 起不夠扣",
-    "ownFirst": "先扣餘額 {amount}"
+    "short": "{date} 起不夠扣"
   },
   "rebind": {
     "title": "更換扣款來源",
@@ -219,5 +209,17 @@
       "paypalBalance": "PayPal 餘額",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "調整順序",
+  "stack": {
+    "pays": "從這裡出錢",
+    "passes": "只經過這裡",
+    "usual": "平時的來源",
+    "backup": "備用",
+    "whenShort": "餘額不夠才用",
+    "origin": "錢從這裡出，前面沒有別的來源",
+    "direct": "直接扣款",
+    "none": "還沒有訂閱從這裡扣款",
+    "more": "還有 {count} 個"
   }
 }

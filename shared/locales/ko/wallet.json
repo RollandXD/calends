@@ -61,23 +61,17 @@
     "site": "웹사이트",
     "projection": "예정된 결제",
     "forfeit": "만료 시 소멸",
-    "linked": "연결된 구독\n{count}",
-    "passing": "여기를 거쳐 다른 곳에서 결제\n{count}",
-    "none": "없음",
     "notes": "메모",
     "monthlyThrough": "월 경유액",
     "yearlyEst": "연간 예상",
     "chain": "결제 경로",
-    "upstream": "출금 원본",
-    "downstream": "연결된 대상",
-    "directSubs": "직접 결제 {count}개",
     "bindSource": "출금 수단 연결",
     "runway": "잔액 유지",
     "allDirect": "모두 직접 결제",
     "directVia": "직접 {direct}건, 경유 {via}건",
     "allVia": "모두 경유 결제",
-    "batchChange": "일괄 변경",
-    "pocketBalance": "지갑 잔액"
+    "pocketBalance": "지갑 잔액",
+    "others": "기타 연결된 구독\n{count}"
   },
   "topup": {
     "toastAdd": "충전을 기록했습니다",
@@ -188,16 +182,12 @@
     "boundBy": "여기에 연결된 계정"
   },
   "flow": {
-    "title": "자금 흐름",
-    "hint": "띠가 굵을수록 매월 결제액이 큽니다. 색은 최종적으로 결제하는 계정이고, 빗금은 잔액이 부족하다는 뜻입니다.\n마우스를 올리거나 탭하면 전체 경로를 볼 수 있습니다.",
     "accounts": "결제 계정 {count}개",
-    "through": "경유",
     "share": "전체의 {pct}%",
     "subs": "구독",
     "idle": "아직 사용하지 않음",
     "need": "30일 안에 {amount} 필요",
-    "short": "{date}부터 부족",
-    "ownFirst": "잔액 {amount} 먼저"
+    "short": "{date}부터 부족"
   },
   "rebind": {
     "title": "출금처 변경",
@@ -231,5 +221,17 @@
       "paypalBalance": "PayPal 잔액",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "순서 변경",
+  "stack": {
+    "pays": "여기서 결제",
+    "passes": "거쳐 가기만 함",
+    "usual": "평소 출금처",
+    "backup": "예비",
+    "whenShort": "부족할 때만",
+    "origin": "여기서 돈이 나갑니다. 앞선 출금처가 없습니다",
+    "direct": "직접 결제",
+    "none": "아직 여기서 결제되는 구독이 없습니다",
+    "more": "{count}개 더"
   }
 }

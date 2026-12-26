@@ -751,7 +751,7 @@ const styleFiles = readdirSync(root, { recursive: true }).filter((file) => file.
 const styleSources = styleFiles.map((file) => [file, readUiSource(new URL(file, root)).replace(/\/\*[\s\S]*?\*\//g, '')]);
 // 钱包卡面按用户要求与 main 第一版保持一致（实体卡模拟：卡面配色、投影、倾斜反光、随卡片缩放的字号），
 // 不受全站视觉规范约束；其余样式仍按规范检查。
-const walletRule = (selector) => selector.split(',').every((sel) => /(?:^|\s)\.(?:paycard|pc-[\w-]+|sim-[\w-]+)(?=[.:\s]|$)|^\.wallet-grid/.test(sel.trim()));
+const walletRule = (selector) => selector.split(',').every((sel) => /(?:^|\s)\.(?:paycard|pc-[\w-]+|sim-[\w-]+)(?=[.:\s]|$)/.test(sel.trim()));
 const withoutWallet = (css) =>
   cssRules(css)
     .map(([selector, body]) => (selector.startsWith('@') ? `${selector}{${withoutWallet(body)}}` : walletRule(selector) ? '' : `${selector}{${body}}`))
@@ -809,20 +809,17 @@ test('borders use hairlines and keyboard focus uses only the shared ring', () =>
 });
 
 // Only physical wallet-card surfaces may tilt, reflect light and cast material shadows.
-const physicalCardSelector = (selector) => selector.split(',').every((sel) => /^(?:\.wallet-grid\.dragging )?\.paycard(?=[.:\s]|$)/.test(sel.trim()));
+const physicalCardSelector = (selector) => selector.split(',').every((sel) => /^\.paycard(?=[.:\s]|$)/.test(sel.trim()));
 const leafRules = (css) => cssRules(css).flatMap(([selector, body]) => (selector.startsWith('@') ? leafRules(body) : [[selector, body]]));
 
 test('remaining CSS transitions use 250ms ease-out and only physical cards lift on hover', () => {
   for (const [file, css] of styleSources.map(([f, c]) => [f, withoutWallet(c)])) {
     for (const [selector, body] of leafRules(css)) {
       for (const [, value] of body.matchAll(/transition:\s*([^;]+);/g)) {
-        // Sortable wallet tiles animate nothing but dnd-kit's own translate.
-        if (value.startsWith('none') || value === 'var(--sort-t, translate 0s)') continue;
+        if (value.startsWith('none')) continue;
         // The phone dock's More arc is the one choreographed motion: springs, sweeps and staggered delays.
         if (/^\.(?:dock(?:-bar|-more)?|arc(?:-scrim|-slot|-item)?)(?![\w-])/.test(selector.trim()) && !selector.includes(':hover')) continue;
-        // dnd-kit owns only translate timing; card transform/shadow still use the shared transition.
-        const fixed = physicalCardSelector(selector) ? value.replace(/,\s*var\(--sort-t, translate 0s\)/, '') : value;
-        for (const part of fixed.split(',')) assert.match(part.trim(), /^[\w-]+ var\(--duration\) var\(--ease\)$/, `${file}: ${value}`);
+        for (const part of value.split(',')) assert.match(part.trim(), /^[\w-]+ var\(--duration\) var\(--ease\)$/, `${file}: ${value}`);
       }
       if (selector.includes(':hover') && !physicalCardSelector(selector))
         assert.doesNotMatch(body, /transform:\s*(?:translateY\(-|perspective)/, `${file}: ${selector}`);
@@ -895,14 +892,16 @@ test('copy separates facts into elements and preserves punctuation in user names
 
 test('wallet card face and card sheet count the same live subscriptions', () => {
   const [, , source] = sources.find(([file]) => file === 'views/Wallet.tsx');
-  // 卡面「每月约扣」「N 个订阅」与详情「关联订阅 N」同一口径：只数钱从这个账户（含它里面的余额）出的；
-  // 只是经过、实际由别处扣的在详情里另列一组，两组都不把已停用的算进数量
-  assert.match(source, /const count = new Set\(rows\.filter\(\(x\) => paysFrom\(x\.route, ids, runways\)\)\.map\(\(x\) => x\.item\.sub\.id\)\)\.size/);
-  assert.match(source, /const pays = \(s: Subscription\) => paysFrom\(routeOf\(s\), ids, runways\)/);
-  assert.match(source, /t\('wallet\.sheet\.linked', \{ count: subs\.filter\(\(s\) => pays\(s\) && !stopped\(s\)\)\.length \}\)/);
-  assert.match(source, /t\('wallet\.sheet\.passing', \{ count: subs\.filter\(\(s\) => !pays\(s\) && !stopped\(s\)\)\.length \}\)/);
+  const data = readFileSync(new URL('views/wallet/stack-data.ts', root), 'utf8');
+  // 卡面「N 个订阅」只数钱从这个账户（含它里面的余额）出的；详情的支付链路用同一份 stackLedger，
+  // 正在扣款的都在链路里，「其他关联订阅」只列剩下的，两处不会把同一条算两遍
+  assert.match(data, /count: new Set\(used\.filter\(\(e\) => paysFrom\(e\.route, ids, runways\)\)\.map\(\(e\) => e\.sub\.id\)\)\.size/);
+  assert.match(source, /const ledger = useMemo\(\(\) => stackLedger\(state, live, today, runways\)/);
+  assert.match(source, /const charging = new Set\(\[\.\.\.ledger\.entries\.values\(\)\]\.map\(\(e\) => e\.sub\.id\)\)/);
+  assert.match(source, /\.filter\(\(s\) => !charging\.has\(s\.id\) && touches\(routeOf\(s\), ids\)\)/);
   // 没设余额的卡也按卡的币种写每月支出，与角上的币种一致
-  assert.match(source, /<FxAmount total=\{monthly\} direction=\{-1\} ccy=\{m\.currency\} \/>/);
+  const stage = sources.find(([file]) => file === 'views/wallet/Stage.tsx')[2];
+  assert.match(stage, /<FxAmount total=\{face\.monthly\} direction=\{-1\} ccy=\{m\.currency\} \/>/);
 });
 
 test('UI copy and locale templates never introduce middle-dot separators', async () => {
@@ -1228,26 +1227,12 @@ test('single-series charts share the monochrome chart ink and keep readable data
   for (const n of [1, 2, 3, 4, 5]) assert.match(pub, new RegExp(`--chart-${n}:\\s*var\\(--gray-\\d+\\)`));
 });
 
-test('physical wallet cards keep bounded pointer tilt and reflection without taking over sort translation', () => {
-  const [, , source] = sources.find(([file]) => file === 'views/wallet/Layers.tsx');
-  // The card shares its sort and tilt helpers with the module, so compile the whole file minus its imports.
-  const result = transformSync('Layers.tsx', source.replace(/^import[^;]*;\n/gm, '').replace(/^export /gm, ''), {
-    lang: 'tsx',
-    jsx: { runtime: 'classic' },
-    reactCompiler: false,
-  });
+test('physical wallet cards keep bounded pointer tilt and reflection, and only the selected card tilts', () => {
+  const [, ast, source] = sources.find(([file]) => file === 'views/wallet/Stage.tsx');
+  const helpers = ['tilt', 'untilt'].map((name) => source.slice(...functionRange(ast, name))).join('\n');
+  const result = transformSync('tilt.ts', helpers, { lang: 'ts' });
   assert.equal(result.fatal, false);
-  let dragging = false;
-  const useSortable = () => ({ attributes: {}, listeners: {}, transform: { x: 24, y: 16 }, transition: 'transform 200ms ease', isDragging: dragging });
-  const FundCard = new Function('React', 'useSortable', 'faceClass', 'KIND_BG', `${result.code}; return FundCard;`)(React, useSortable, () => '', {
-    debit: 'neutral',
-  });
-  // The slot only traces related accounts; the physical card is the button inside it.
-  const Card = (props) => FundCard(props).props.children;
-  const props = { m: { id: 'fictional-card', kind: 'debit' }, trace: { related: false, onHover() {} }, onOpen() {}, children: null };
-  const card = Card(props);
-  assert.equal(card.props.style.translate, '24px 16px');
-  assert.equal(card.props.style['--sort-t'], 'translate 200ms ease');
+  const { tilt, untilt } = new Function(`${result.code}; return { tilt, untilt };`)();
   const values = {};
   const currentTarget = {
     getBoundingClientRect: () => ({ left: 20, top: 30, width: 300, height: 180 }),
@@ -1257,17 +1242,17 @@ test('physical wallet cards keep bounded pointer tilt and reflection without tak
       },
     },
   };
-  card.props.onMouseMove({ currentTarget, clientX: 320, clientY: 30 });
+  tilt({ pointerType: 'mouse', currentTarget, clientX: 320, clientY: 30 });
   assert.deepEqual(values, { '--mx': '300px', '--my': '0px', '--ry': '4.00deg', '--rx': '4.00deg' });
-  card.props.onMouseMove({ currentTarget, clientX: -100, clientY: 900 });
+  tilt({ pointerType: 'mouse', currentTarget, clientX: -100, clientY: 900 });
   assert.equal(values['--rx'], '-4.00deg');
   assert.equal(values['--ry'], '-4.00deg');
-  card.props.onMouseLeave({ currentTarget });
+  untilt({ currentTarget });
   assert.equal(values['--rx'], '0deg');
   assert.equal(values['--ry'], '0deg');
-  dragging = true;
-  Card(props).props.onMouseMove({ currentTarget, clientX: 320, clientY: 30 });
-  assert.equal(values['--rx'], '0deg');
+  assert.match(source, /onPointerMove=\{mode === 'center' \? tilt : undefined\}/);
+  // 左右拖动时指针被舞台接管，卡面收不到移动事件，拖着走的卡不会一边歪
+  assert.match(source, /e\.currentTarget\.setPointerCapture\(e\.pointerId\)/);
 });
 
 test('wallet cards keep the main-branch physical-card design with pointer tilt and reflection', () => {
@@ -1284,8 +1269,7 @@ test('wallet cards keep the main-branch physical-card design with pointer tilt a
   assert.match(bodies('.paycard::before'), /radial-gradient/);
   assert.match(bodies('.paycard::after'), /var\(--mx, 50%\) var\(--my, 50%\)/);
   assert.match(bodies('.paycard:hover::after'), /opacity: 1/);
-  assert.match(bodies('.wallet-grid.dragging .paycard::after'), /opacity: 0/);
-  const wallet = sources.find(([file]) => file === 'views/wallet/Layers.tsx')[2];
+  const wallet = sources.find(([file]) => file === 'views/wallet/Stage.tsx')[2];
   assert.match(wallet, /'--card-bg': m\.color \|\| KIND_BG\[m\.kind\]/);
   assert.match(wallet, /setProperty\('--rx'/);
   assert.match(wallet, /setProperty\('--mx'/);

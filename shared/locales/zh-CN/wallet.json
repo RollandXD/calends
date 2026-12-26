@@ -51,23 +51,17 @@
     "site": "官网",
     "projection": "扣款推演",
     "forfeit": "到期作废",
-    "linked": "关联订阅\n{count}",
-    "passing": "经过这里，从别处扣\n{count}",
-    "none": "暂无",
     "notes": "备注",
     "monthlyThrough": "每月经手",
     "yearlyEst": "预计每年",
     "chain": "支付链路",
-    "upstream": "扣款来源",
-    "downstream": "绑定与去向",
-    "directSubs": "{count} 个直付订阅",
     "bindSource": "绑定扣款来源",
     "runway": "预计续航",
     "allDirect": "全部直付",
     "directVia": "{direct} 项直付，{via} 项经其他账户",
     "allVia": "全部经其他账户",
-    "batchChange": "批量更换",
-    "pocketBalance": "钱包余额"
+    "pocketBalance": "钱包余额",
+    "others": "其他关联订阅\n{count}"
   },
   "topup": {
     "toastAdd": "已记下这次充值",
@@ -176,16 +170,12 @@
     "boundBy": "绑着它的账户"
   },
   "flow": {
-    "title": "资金去向",
-    "hint": "带子越粗，每月扣得越多；颜色是最终出钱的账户，斜纹表示余额还不够扣。\n悬停或点选任意一处，可以看清整条路径。",
     "accounts": "{count} 个账户出钱",
-    "through": "经手",
     "share": "占全部 {pct}%",
     "subs": "订阅",
     "idle": "还没用上",
     "need": "30 天内需补 {amount}",
-    "short": "{date} 起不够扣",
-    "ownFirst": "先扣余额 {amount}"
+    "short": "{date} 起不够扣"
   },
   "rebind": {
     "title": "更换扣款来源",
@@ -219,5 +209,17 @@
       "paypalBalance": "PayPal 余额",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "调整顺序",
+  "stack": {
+    "pays": "从这里出钱",
+    "passes": "只经过这里",
+    "usual": "平时的来源",
+    "backup": "备用",
+    "whenShort": "余额不够才用",
+    "origin": "钱从这里出，前面没有别的来源",
+    "direct": "直接扣款",
+    "none": "还没有订阅从这里扣款",
+    "more": "还有 {count} 个"
   }
 }

@@ -61,23 +61,17 @@
     "site": "Trang web",
     "projection": "Khoản phí sắp tới",
     "forfeit": "Mất khi hết hạn",
-    "linked": "Gói đăng ký liên kết\n{count}",
-    "passing": "Đi qua đây, trả từ nơi khác\n{count}",
-    "none": "Không có",
     "notes": "Ghi chú",
     "monthlyThrough": "Lưu lượng hàng tháng",
     "yearlyEst": "Ước tính năm",
     "chain": "Chuỗi thanh toán",
-    "upstream": "Nguồn tiền",
-    "downstream": "Liên kết tới",
-    "directSubs": "{count} gói trả trực tiếp",
     "bindSource": "Liên kết nguồn tiền",
     "runway": "Đủ dùng",
     "allDirect": "Tất cả trực tiếp",
     "directVia": "{direct} trực tiếp, {via} qua kênh",
     "allVia": "Tất cả qua kênh",
-    "batchChange": "Đổi hàng loạt",
-    "pocketBalance": "Số dư ví"
+    "pocketBalance": "Số dư ví",
+    "others": "Gói liên kết khác\n{count}"
   },
   "topup": {
     "toastAdd": "Đã ghi nhận nạp tiền",
@@ -188,16 +182,12 @@
     "boundBy": "Tài khoản liên kết với nó"
   },
   "flow": {
-    "title": "Dòng tiền",
-    "hint": "Dải càng rộng thì khoản trừ hằng tháng càng lớn. Màu là tài khoản trả tiền cuối cùng; sọc chéo nghĩa là số dư không đủ.\nDi chuột hoặc chạm vào bất kỳ đâu để xem toàn bộ đường đi.",
     "accounts": "{count} tài khoản trả tiền",
-    "through": "Chuyển tiếp",
     "share": "{pct}% tổng số",
     "subs": "Gói đăng ký",
     "idle": "Chưa dùng đến",
     "need": "Cần thêm {amount} trong 30 ngày",
-    "short": "Thiếu từ {date}",
-    "ownFirst": "Trừ số dư {amount} trước"
+    "short": "Thiếu từ {date}"
   },
   "rebind": {
     "title": "Đổi nguồn thanh toán",
@@ -231,5 +221,17 @@
       "paypalBalance": "Số dư PayPal",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "Sắp xếp",
+  "stack": {
+    "pays": "Trả tiền từ đây",
+    "passes": "Chỉ đi qua đây",
+    "usual": "Nguồn thường dùng",
+    "backup": "Dự phòng",
+    "whenShort": "Khi thiếu",
+    "origin": "Tiền đi ra từ đây. Không có nguồn nào trước đó.",
+    "direct": "Thu trực tiếp",
+    "none": "Chưa có gói nào thu tiền từ đây",
+    "more": "Thêm {count} gói"
   }
 }

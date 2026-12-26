@@ -66,26 +66,17 @@
     "site": "Website",
     "projection": "Anstehende Abbuchungen",
     "forfeit": "Verfällt bei Ablauf",
-    "linked": "Verknüpfte Abos\n{count}",
-    "passing": "Läuft hierüber, zahlt woanders\n{count}",
-    "none": "Keine",
     "notes": "Notizen",
     "monthlyThrough": "Monatliches Volumen",
     "yearlyEst": "Pro Jahr (ca.)",
     "chain": "Zahlungskette",
-    "upstream": "Gedeckt über",
-    "downstream": "Genutzt von",
-    "directSubs": {
-      "one": "{count} direktes Abo",
-      "other": "{count} direkte Abos"
-    },
     "bindSource": "Quelle verknüpfen",
     "runway": "Reichweite",
     "allDirect": "Alle direkt",
     "directVia": "{direct} direkt, {via} über Kanal",
     "allVia": "Alle über Kanal",
-    "batchChange": "Mehrere ändern",
-    "pocketBalance": "Wallet-Guthaben"
+    "pocketBalance": "Wallet-Guthaben",
+    "others": "Weitere verknüpfte Abos\n{count}"
   },
   "topup": {
     "toastAdd": "Aufladung erfasst",
@@ -212,19 +203,15 @@
     "boundBy": "Damit verknüpfte Konten"
   },
   "flow": {
-    "title": "Wohin das Geld fließt",
-    "hint": "Je breiter das Band, desto höher die monatliche Abbuchung. Die Farbe zeigt das Konto, das am Ende zahlt; Streifen heißen: Das Guthaben reicht nicht.\nDarüberfahren oder antippen zeigt den ganzen Weg.",
     "accounts": {
       "one": "{count} zahlendes Konto",
       "other": "{count} zahlende Konten"
     },
-    "through": "Leitet weiter",
     "share": "{pct} % von allem",
     "subs": "Abos",
     "idle": "Noch nicht genutzt",
     "need": "{amount} in 30 Tagen nötig",
-    "short": "Reicht ab {date} nicht",
-    "ownFirst": "Zuerst {amount} Guthaben"
+    "short": "Reicht ab {date} nicht"
   },
   "rebind": {
     "title": "Zahlungsquelle wechseln",
@@ -267,5 +254,17 @@
       "paypalBalance": "PayPal-Guthaben",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "Reihenfolge ändern",
+  "stack": {
+    "pays": "Zahlt von hier",
+    "passes": "Läuft nur durch",
+    "usual": "Übliche Quelle",
+    "backup": "Reserve",
+    "whenShort": "Nur bei Bedarf",
+    "origin": "Hier beginnt das Geld. Keine weitere Quelle davor.",
+    "direct": "Direkt abgebucht",
+    "none": "Noch keine Abos werden hier abgebucht",
+    "more": "{count} weitere"
   }
 }

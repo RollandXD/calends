@@ -66,26 +66,17 @@
     "site": "Website",
     "projection": "Upcoming charges",
     "forfeit": "Forfeited at expiry",
-    "linked": "Linked subscriptions\n{count}",
-    "passing": "Passes through, paid elsewhere\n{count}",
-    "none": "None",
     "notes": "Notes",
     "monthlyThrough": "Monthly volume",
     "yearlyEst": "Yearly est.",
     "chain": "Payment chain",
-    "upstream": "Funded by",
-    "downstream": "Used by",
-    "directSubs": {
-      "one": "{count} direct subscription",
-      "other": "{count} direct subscriptions"
-    },
     "bindSource": "Link funding source",
     "runway": "Runway",
     "allDirect": "All direct",
     "directVia": "{direct} direct, {via} via channel",
     "allVia": "All via channel",
-    "batchChange": "Batch reroute",
-    "pocketBalance": "Wallet balance"
+    "pocketBalance": "Wallet balance",
+    "others": "Other linked subscriptions\n{count}"
   },
   "topup": {
     "toastAdd": "Top-up recorded",
@@ -212,19 +203,15 @@
     "boundBy": "Accounts linked to it"
   },
   "flow": {
-    "title": "Where the money goes",
-    "hint": "A wider band means a bigger monthly charge. Its color is the account that finally pays; stripes mean the balance will not cover it.\nHover or tap anything to trace its whole path.",
     "accounts": {
       "one": "{count} paying account",
       "other": "{count} paying accounts"
     },
-    "through": "Passes on",
     "share": "{pct}% of total",
     "subs": "Subscriptions",
     "idle": "Not in use yet",
     "need": "Add {amount} within 30 days",
-    "short": "Short from {date}",
-    "ownFirst": "{amount} balance first"
+    "short": "Short from {date}"
   },
   "rebind": {
     "title": "Change payment source",
@@ -267,5 +254,17 @@
       "paypalBalance": "PayPal Balance",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "Reorder",
+  "stack": {
+    "pays": "Pays from here",
+    "passes": "Passes through",
+    "usual": "Usual source",
+    "backup": "Backup",
+    "whenShort": "Only if short",
+    "origin": "Money starts here. Nothing funds this account.",
+    "direct": "Charged directly",
+    "none": "No subscriptions are charged here yet",
+    "more": "{count} more"
   }
 }

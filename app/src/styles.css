@@ -1328,8 +1328,7 @@ div.cell:not(:has(input, textarea, select, button, .toggle, .seg, .stepper, .ico
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0) scale(1);
   transition:
     transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    var(--sort-t, translate 0s);
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .paycard:hover {
@@ -1340,8 +1339,7 @@ div.cell:not(:has(input, textarea, select, button, .toggle, .seg, .stepper, .ico
 .paycard:hover {
   transition:
     transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    var(--sort-t, translate 0s);
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .paycard:active {
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-2px) scale(0.99);
@@ -1416,44 +1414,6 @@ div.cell:not(:has(input, textarea, select, button, .toggle, .seg, .stepper, .ico
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.wallet-grid {
-  display: grid;
-  /* 每张卡至少 240px，能多放一列就多放：卡宽自然落在 240px 到约 320px 之间，大屏不浪费空间 */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 18px;
-}
-/* 新建占位卡：与卡面同尺寸的虚线框，只在手机上出现（桌面的新建在工具栏） */
-.wallet-add {
-  display: none;
-  aspect-ratio: 1.586;
-  border-radius: 18px;
-  border: var(--hairline) dashed var(--label-3);
-  background: none;
-  color: var(--label-2);
-  font: inherit;
-  font-size: var(--fs-2);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-}
-.wallet-add .i {
-  width: 20px;
-  height: 20px;
-}
-.wallet-add:active {
-  background: var(--fill-2);
-}
-@media (max-width: 860px) {
-  .wallet-add {
-    display: flex;
-  }
-}
-/* 卡面内的字号、内边距随卡宽缩放（cqw 以卡片自身宽度为基准） */
-.wallet-grid > * {
-  container-type: inline-size;
 }
 /* ================================================================
    卡面 v2：品牌水印 + 角标 + SIM 卡
@@ -1610,22 +1570,12 @@ div.cell:not(:has(input, textarea, select, button, .toggle, .seg, .stepper, .ico
     inset 0 0 0 1px rgba(255, 255, 255, 0.14),
     0 10px 28px rgba(0, 0, 0, 0.32);
 }
-/* 钱包卡片拖动排序：拿起的卡片微微放大、阴影加深；拖动中不触发悬停光效；长按不弹系统菜单 */
+/* 长按不弹系统菜单、不选中文字；卡面里的 logo 不可被浏览器原生拖走，否则会打断左右拖动 */
 .paycard {
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.paycard.lifted {
-  z-index: 5;
-  scale: 1.03;
-  cursor: grabbing;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
-}
-.wallet-grid.dragging .paycard::after {
-  opacity: 0 !important;
-}
-/* 卡面里的 logo 不可被浏览器原生拖走，否则会打断卡片排序拖动 */
 .paycard img {
   -webkit-user-drag: none;
   user-drag: none;
@@ -1722,74 +1672,9 @@ div.cell:not(:has(input, textarea, select, button, .toggle, .seg, .stepper, .ico
   .paycard:hover,
   .paycard:active {
     transform: none;
-    transition:
-      box-shadow 0.2s,
-      var(--sort-t, translate 0s);
+    transition: box-shadow 0.2s;
   }
 }
-@media (max-width: 680px) {
-  .wallet-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* 卡面自然增高后各行一样高，单独落在末行的新建占位卡也与卡面同高 */
-    grid-auto-rows: 1fr;
-    gap: 12px;
-  }
-}
-/* 手机一行两张：卡太窄放不下横向信息，改为自然增高，右下说明落到金额下方 */
-@media (max-width: 520px) {
-  .wallet-grid {
-    gap: 10px;
-  }
-  .paycard {
-    aspect-ratio: auto;
-    height: 100%;
-    gap: 10px;
-    padding: 12px;
-    border-radius: 14px;
-  }
-  /* 卡面不再按比例，占位卡也去掉比例，随行拉伸与卡面同高（留着比例会按拉高后的高度反推宽度，撑出列外） */
-  .wallet-add {
-    aspect-ratio: auto;
-    border-radius: 14px;
-  }
-  /* 一张卡都没有时没有卡面可对齐，仍按卡片比例 */
-  .wallet-add:only-child {
-    aspect-ratio: 1.586;
-  }
-  .pc-id {
-    gap: 8px;
-  }
-  /* 横版 logo 已写明品牌，与名称并排会把名称挤成「By…」：窄卡上 logo 一行、名称一行 */
-  .pc-id:has(.pc-logo.wide) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-  /* SIM 卡名称和号码在压痕左侧折行，不省略成「SMART 手…」「+639 195 …」 */
-  .sim-name,
-  .sim-name small {
-    white-space: normal;
-  }
-  .pc-logo {
-    width: 24px;
-    height: 24px;
-  }
-  .pc-id .pc-name {
-    font-size: 15px;
-  }
-  .pc-bal {
-    font-size: 21px;
-  }
-  .pc-foot {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-  .pc-meta {
-    text-align: start;
-  }
-}
-
 /* 余额续航 */
 .runway {
   display: flex;

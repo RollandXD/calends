@@ -11,6 +11,8 @@ const HOT = [
   'app/src/views/Calendar.tsx',
   'app/src/views/Report.tsx',
   'app/src/views/Wallet.tsx',
+  'app/src/views/wallet/Stage.tsx',
+  'app/src/views/wallet/WalletStack.tsx',
   'app/src/views/Carpool.tsx',
   'app/src/components/Timeline.tsx',
   'app/src/components/charts.tsx',

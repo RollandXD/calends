@@ -66,26 +66,17 @@
     "site": "Site",
     "projection": "Próximas cobranças",
     "forfeit": "Perdido no vencimento",
-    "linked": "Assinaturas vinculadas\n{count}",
-    "passing": "Passa por aqui, pago por outra conta\n{count}",
-    "none": "Nenhuma",
     "notes": "Notas",
     "monthlyThrough": "Volume mensal",
     "yearlyEst": "Est. anual",
     "chain": "Cadeia de pagamento",
-    "upstream": "Financiado por",
-    "downstream": "Usado por",
-    "directSubs": {
-      "one": "{count} assinatura direta",
-      "other": "{count} assinaturas diretas"
-    },
     "bindSource": "Vincular origem",
     "runway": "Cobertura",
     "allDirect": "Todas diretas",
     "directVia": "{direct} diretas, {via} via canal",
     "allVia": "Todas via canal",
-    "batchChange": "Alterar em lote",
-    "pocketBalance": "Saldo da carteira"
+    "pocketBalance": "Saldo da carteira",
+    "others": "Outras assinaturas vinculadas\n{count}"
   },
   "topup": {
     "toastAdd": "Recarga registrada",
@@ -212,20 +203,16 @@
     "boundBy": "Contas vinculadas a ela"
   },
   "flow": {
-    "title": "Para onde vai o dinheiro",
-    "hint": "Quanto mais larga a faixa, maior a cobrança mensal. A cor é a conta que paga no final; as listras indicam saldo insuficiente.\nPasse o cursor ou toque em qualquer ponto para ver o caminho inteiro.",
     "accounts": {
       "one": "{count} conta pagadora",
       "many": "{count} contas pagadoras",
       "other": "{count} contas pagadoras"
     },
-    "through": "Repassa",
     "share": "{pct}% do total",
     "subs": "Assinaturas",
     "idle": "Ainda sem uso",
     "need": "Faltam {amount} em 30 dias",
-    "short": "Insuficiente a partir de {date}",
-    "ownFirst": "Primeiro {amount} do saldo"
+    "short": "Insuficiente a partir de {date}"
   },
   "rebind": {
     "title": "Trocar origem do pagamento",
@@ -268,5 +255,17 @@
       "paypalBalance": "Saldo PayPal",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "Reordenar",
+  "stack": {
+    "pays": "Paga a partir daqui",
+    "passes": "Só passa por aqui",
+    "usual": "Origem habitual",
+    "backup": "Reserva",
+    "whenShort": "Só se faltar",
+    "origin": "O dinheiro sai daqui. Não há outra origem antes.",
+    "direct": "Cobrança direta",
+    "none": "Nenhuma assinatura é cobrada aqui ainda",
+    "more": "Mais {count}"
   }
 }

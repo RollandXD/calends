@@ -25,7 +25,6 @@ import {
   accountLayers,
   isChannelKind,
   layerError,
-  layerLinks,
   layerOf,
   stopLabel,
   storeTag,
@@ -535,19 +534,6 @@ test('accounts fall into three layers by kind, and a wallet balance stays inside
     accountLayers([{ id: 'lost', kind: 'other', parentId: 'gone' }]).map((g) => g.accounts.length),
     [1],
   );
-});
-
-test('each account links only to the layer in front of it, the usual source first', () => {
-  const links = layerLinks(chain, [
-    { methodId: 'cn-store', viaMethodId: 'wx', fundingMethodId: 'cmb' },
-    { methodId: 'cn-store', fundingMethodId: 'visa' },
-    { methodId: 'cn-store', viaMethodId: 'wx', fundingMethodId: 'wx-cash' },
-    { methodId: 'visa' },
-  ]);
-  const show = (id: string) => (links.get(id) ?? []).map((l) => `${stopLabel(l.stop)}${l.usual ? '*' : ''}`);
-  assert.deepEqual(show('cn-store'), ['微信支付 零钱*', '微信支付', 'Visa •••• 4821']);
-  assert.deepEqual(show('wx'), ['CMB •••• 7466'], '自己的零钱不算绑定');
-  assert.deepEqual(show('visa'), []);
 });
 
 test('a new binding must point to an earlier layer; bindings already stored are left alone', () => {

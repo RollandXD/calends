@@ -61,23 +61,17 @@
     "site": "Situs web",
     "projection": "Tagihan mendatang",
     "forfeit": "Hangus saat kedaluwarsa",
-    "linked": "Langganan terhubung\n{count}",
-    "passing": "Lewat sini, dibayar dari tempat lain\n{count}",
-    "none": "Tidak ada",
     "notes": "Catatan",
     "monthlyThrough": "Volume bulanan",
     "yearlyEst": "Perkiraan tahunan",
     "chain": "Alur pembayaran",
-    "upstream": "Didanai dari",
-    "downstream": "Digunakan oleh",
-    "directSubs": "{count} langganan langsung",
     "bindSource": "Tautkan sumber dana",
     "runway": "Ketahanan saldo",
     "allDirect": "Semua langsung",
     "directVia": "{direct} langsung, {via} lewat saluran",
     "allVia": "Semua lewat saluran",
-    "batchChange": "Ubah massal",
-    "pocketBalance": "Saldo dompet"
+    "pocketBalance": "Saldo dompet",
+    "others": "Langganan terkait lainnya\n{count}"
   },
   "topup": {
     "toastAdd": "Top up dicatat",
@@ -188,16 +182,12 @@
     "boundBy": "Akun yang tertaut ke sini"
   },
   "flow": {
-    "title": "Ke mana uang mengalir",
-    "hint": "Makin lebar pitanya, makin besar tagihan bulanannya. Warnanya adalah akun yang akhirnya membayar; garis miring berarti saldo tidak cukup.\nArahkan kursor atau ketuk untuk melihat seluruh jalurnya.",
     "accounts": "{count} akun pembayar",
-    "through": "Meneruskan",
     "share": "{pct}% dari total",
     "subs": "Langganan",
     "idle": "Belum dipakai",
     "need": "Perlu {amount} dalam 30 hari",
-    "short": "Kurang mulai {date}",
-    "ownFirst": "Saldo {amount} dulu"
+    "short": "Kurang mulai {date}"
   },
   "rebind": {
     "title": "Ganti sumber pembayaran",
@@ -231,5 +221,17 @@
       "paypalBalance": "Saldo PayPal",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "Ubah urutan",
+  "stack": {
+    "pays": "Dibayar dari sini",
+    "passes": "Hanya lewat sini",
+    "usual": "Sumber biasa",
+    "backup": "Cadangan",
+    "whenShort": "Jika kurang",
+    "origin": "Uang keluar dari sini. Tidak ada sumber lain sebelumnya.",
+    "direct": "Ditagih langsung",
+    "none": "Belum ada langganan yang ditagih dari sini",
+    "more": "{count} lagi"
   }
 }

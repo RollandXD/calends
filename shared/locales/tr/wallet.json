@@ -66,23 +66,17 @@
     "site": "Web sitesi",
     "projection": "Yaklaşan ödemeler",
     "forfeit": "Süre sonunda yanar",
-    "linked": "Bağlı abonelikler\n{count}",
-    "passing": "Buradan geçer, başka yerden ödenir\n{count}",
-    "none": "Yok",
     "notes": "Notlar",
     "monthlyThrough": "Aylık hacim",
     "yearlyEst": "Yıllık tahmini",
     "chain": "Ödeme zinciri",
-    "upstream": "Ödeme kaynağı",
-    "downstream": "Kullananlar",
-    "directSubs": "{count} doğrudan abonelik",
     "bindSource": "Kaynak bağla",
     "runway": "Bakiye süresi",
     "allDirect": "Tümü doğrudan",
     "directVia": "{direct} doğrudan, {via} kanal üzerinden",
     "allVia": "Tümü kanal üzerinden",
-    "batchChange": "Toplu değiştir",
-    "pocketBalance": "Cüzdan bakiyesi"
+    "pocketBalance": "Cüzdan bakiyesi",
+    "others": "Diğer bağlı abonelikler\n{count}"
   },
   "topup": {
     "toastAdd": "Yükleme kaydedildi",
@@ -209,19 +203,15 @@
     "boundBy": "Buna bağlı hesaplar"
   },
   "flow": {
-    "title": "Para nereye gidiyor",
-    "hint": "Bant ne kadar genişse aylık ödeme o kadar yüksektir. Renk, sonunda ödeyen hesabı gösterir; çizgiler bakiyenin yetmediği anlamına gelir.\nTüm yolu görmek için üzerine gelin veya dokunun.",
     "accounts": {
       "one": "{count} ödeyen hesap",
       "other": "{count} ödeyen hesap"
     },
-    "through": "Aktarır",
     "share": "Toplamın %{pct} kadarı",
     "subs": "Abonelikler",
     "idle": "Henüz kullanılmıyor",
     "need": "30 gün içinde {amount} gerekli",
-    "short": "{date} itibarıyla yetersiz",
-    "ownFirst": "Önce {amount} bakiye"
+    "short": "{date} itibarıyla yetersiz"
   },
   "rebind": {
     "title": "Ödeme kaynağını değiştir",
@@ -264,5 +254,17 @@
       "paypalBalance": "PayPal Bakiyesi",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "Sırala",
+  "stack": {
+    "pays": "Buradan ödenir",
+    "passes": "Yalnızca buradan geçer",
+    "usual": "Olağan kaynak",
+    "backup": "Yedek",
+    "whenShort": "Gerekirse",
+    "origin": "Para buradan çıkar. Öncesinde başka kaynak yok.",
+    "direct": "Doğrudan ödeme",
+    "none": "Henüz buradan ödenen abonelik yok",
+    "more": "{count} tane daha"
   }
 }

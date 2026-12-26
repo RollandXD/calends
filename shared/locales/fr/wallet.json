@@ -66,26 +66,17 @@
     "site": "Site web",
     "projection": "Prélèvements à venir",
     "forfeit": "Perdu à l’expiration",
-    "linked": "Abonnements associés\n{count}",
-    "passing": "Passe par ici, payé ailleurs\n{count}",
-    "none": "Aucun",
     "notes": "Notes",
     "monthlyThrough": "Volume mensuel",
     "yearlyEst": "Est. annuelle",
     "chain": "Chaîne de paiement",
-    "upstream": "Financé par",
-    "downstream": "Utilisé par",
-    "directSubs": {
-      "one": "{count} abonnement direct",
-      "other": "{count} abonnements directs"
-    },
     "bindSource": "Lier une source",
     "runway": "Autonomie",
     "allDirect": "Tous directs",
     "directVia": "{direct} directs, {via} via canal",
     "allVia": "Tous via canal",
-    "batchChange": "Changer en lot",
-    "pocketBalance": "Solde du portefeuille"
+    "pocketBalance": "Solde du portefeuille",
+    "others": "Autres abonnements associés\n{count}"
   },
   "topup": {
     "toastAdd": "Recharge enregistrée",
@@ -212,20 +203,16 @@
     "boundBy": "Comptes qui y sont liés"
   },
   "flow": {
-    "title": "Où va l’argent",
-    "hint": "Plus la bande est large, plus le prélèvement mensuel est élevé. La couleur indique le compte qui paie au final ; les hachures, un solde insuffisant.\nSurvolez ou touchez un élément pour suivre tout son trajet.",
     "accounts": {
       "one": "{count} compte payeur",
       "many": "{count} comptes payeurs",
       "other": "{count} comptes payeurs"
     },
-    "through": "Transmet",
     "share": "{pct} % du total",
     "subs": "Abonnements",
     "idle": "Pas encore utilisé",
     "need": "{amount} à ajouter sous 30 jours",
-    "short": "Insuffisant dès le {date}",
-    "ownFirst": "D’abord {amount} de solde"
+    "short": "Insuffisant dès le {date}"
   },
   "rebind": {
     "title": "Changer la source de paiement",
@@ -268,5 +255,17 @@
       "paypalBalance": "Solde PayPal",
       "paypalCredit": "PayPal Credit"
     }
+  },
+  "sort": "Réorganiser",
+  "stack": {
+    "pays": "Paie depuis ce compte",
+    "passes": "Ne fait que transiter",
+    "usual": "Source habituelle",
+    "backup": "Secours",
+    "whenShort": "Si besoin",
+    "origin": "L’argent part d’ici. Aucune autre source avant.",
+    "direct": "Débit direct",
+    "none": "Aucun abonnement n’est encore débité ici",
+    "more": "{count} de plus"
   }
 }

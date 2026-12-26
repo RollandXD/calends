@@ -3,7 +3,7 @@
 // 账户（PaymentMethod）分三层，钱只会往后流：资金账户 → 支付钱包 → 商城账户 → 订阅（见 types.ts 的 KIND_LAYER）。
 // - 每个账户只绑前面层的账户：资金账户前面没有别人，钱包绑资金账户，商城绑钱包或资金账户；
 // - 钱包里的零钱、零钱通用 parentId 归在钱包名下，界面上始终连着钱包一起说（「微信支付 零钱」），不当成另一个账户；
-// - 绑定关系不另存：由平时的扣款来源（defaultFundingId）和在用订阅实际走的路径推出（layerLinks）。
+// - 绑定关系不另存：由平时的扣款来源（defaultFundingId）和在用订阅实际走的路径推出（wallet-stack.ts 的 stackSources）。
 //
 // 存储字段：
 // - methodId 是扣款入口（直接刷卡时就是那张卡），fundingMethodId 是最终出钱的卡或余额，viaMethodId 是夹在中间的钱包，最多三段；
@@ -548,35 +548,6 @@ export function sourceOptions<T extends MethodRef & Pick<PaymentMethod, 'balance
 
 /** 商城账户：可以绑资金账户，也可以绑支付钱包 */
 export const isStoreKind = (kind: MethodKind) => KIND_LAYER[kind] === 'store';
-
-/** 账户绑着的一个来源 */
-export interface LayerLink<T> {
-  /** 来源账户（连同钱从它的哪一项余额出） */
-  stop: PathStop<T>;
-  /** 是平时的扣款来源；否则只是有订阅正这样走 */
-  usual: boolean;
-}
-
-/**
- * 每个账户绑着前面层的哪些来源：平时的扣款来源在前，再是在用订阅实际走过的。只看紧挨着的一站，
- * 例如 国区 App Store → 微信支付 零钱、微信支付 → 招商银行。自己里面的余额不算绑定。
- */
-export function layerLinks<T extends MethodRef>(methods: readonly T[], routes: readonly PaymentRoute[]): Map<string, LayerLink<T>[]> {
-  const out = new Map<string, LayerLink<T>[]>();
-  const add = (route: PaymentRoute, usual: boolean) => {
-    const stops = routeStops(methods, route);
-    for (let i = 0; i + 1 < stops.length; i++) {
-      const id = stops[i].method.id;
-      const stop = stops[i + 1];
-      const list = out.get(id) ?? [];
-      if (!list.some((l) => l.stop.method.id === stop.method.id && l.stop.pocket?.id === stop.pocket?.id)) list.push({ stop, usual });
-      out.set(id, list);
-    }
-  };
-  for (const m of methods) if (!m.parentId) add(resolveDefaultRoute(methods, m.id), true);
-  for (const r of routes) add(r, false);
-  return out;
-}
 
 const fromHops = (hops: readonly string[]): PaymentRoute =>
   normalizeRoute({
